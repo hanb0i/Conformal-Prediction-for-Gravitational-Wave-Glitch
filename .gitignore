@@ -224,10 +224,10 @@ data/
 # Working files, held back until publication.
 # ---------------------------------------------------------------------------
 
-# Notes and drafts. Blanket-ignore markdown and whitelist only the README, so
-# a new notes file is private by default rather than by remembering to add it.
-*.md
-!README.md
+# NOTE: working notes, results and analysis code ARE tracked in this repo.
+# They are protected by the repository being PRIVATE, not by .gitignore.
+# Before making this repository public, review what is tracked -- and remember
+# that going public exposes the full commit history, not just the current tree.
 
 # Paper drafts
 *.tex
@@ -238,13 +238,14 @@ paper/
 drafts/
 notes/
 
-# Numeric results and figures
-results/
-*.png
+# Vector figure intermediates (raster figures are tracked)
 *.svg
 *.eps
 
-# Derived data and scratch artifacts
+# Derived data and scratch artifacts. Everything under data/ is either
+# re-fetchable from Zenodo (checksum-verified by fetch_data.py) or regenerable
+# by build_dataset.py / label_model.py, and all of it exceeds GitHub's 100 MB
+# per-file limit, so none of it is tracked.
 *.pkl
 *.parquet
 *.hdf5
@@ -272,9 +273,3 @@ _*.py
 scratch_*.py
 explore_*.py
 probe_*.py
-
-# Analysis code, held back until publication. Remove this block to release
-# the reproduction path.
-*.py
-!setup.py
-*.sh
