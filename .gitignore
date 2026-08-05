@@ -216,3 +216,65 @@ __marimo__/
 
 # Streamlit
 .streamlit/secrets.toml
+
+# Gravity Spy data (2.7 GB, re-fetchable and checksum-verified via fetch_data.py)
+data/
+
+# ---------------------------------------------------------------------------
+# Working files, held back until publication.
+# ---------------------------------------------------------------------------
+
+# Notes and drafts. Blanket-ignore markdown and whitelist only the README, so
+# a new notes file is private by default rather than by remembering to add it.
+*.md
+!README.md
+
+# Paper drafts
+*.tex
+*.bib
+*.pdf
+*.docx
+paper/
+drafts/
+notes/
+
+# Numeric results and figures
+results/
+*.png
+*.svg
+*.eps
+
+# Derived data and scratch artifacts
+*.pkl
+*.parquet
+*.hdf5
+*.h5
+*.csv.bz2
+scratch/
+tmp/
+*.ipynb
+.ipynb_checkpoints/
+
+# Secrets, belt and braces on top of the Python defaults above
+.env*
+!.env.example
+*.pem
+*.key
+*.p12
+*credentials*
+*secret*
+*token*
+.netrc
+.DS_Store
+
+# Scratch / exploratory scripts, not part of the reproduction path.
+_*.py
+scratch_*.py
+explore_*.py
+probe_*.py
+
+# Analysis code, held back until publication. Remove this block to release
+# the reproduction path.
+*.py
+!setup.py
+*.sh
