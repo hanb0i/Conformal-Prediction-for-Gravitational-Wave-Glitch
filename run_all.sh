@@ -147,3 +147,20 @@ python3 cp_shift.py --truth agree --min-votes 5 --min-frac 0.8 --runs O1,O2 \
 # label-aggregation scheme? (FINDINGS.md sec 6 -- it does not; it strengthens.)
 python3 transfer_curve.py --truth agree --min-votes 5 --min-frac 0.8 --seeds 5 \
     --tag agree --out transfer_curve_agree.png
+
+echo "=== 14. open-item closeout: alpha sweep, temporal axis, APS, selection ==="
+# Transfer curve generalisation (sec 6): every alpha, both directions, both
+# temporal axes. --axis run sweeps the temporal axis.
+for a in 0.05 0.2; do
+    python3 transfer_curve.py --truth agree --min-votes 5 --min-frac 0.8 \
+        --seeds 5 --alpha "$a" --tag "agree_a$a" --out "/tmp/tc_a$a.png"
+done
+python3 transfer_curve.py --truth agree --min-votes 5 --min-frac 0.8 --seeds 5 \
+    --axis run --source O3a --target O3b --tag agree_o3a_o3b --out /tmp/tct.png
+python3 transfer_curve.py --truth agree --min-votes 5 --min-frac 0.8 --seeds 5 \
+    --axis run --source O1 --target O2 --tag agree_o1_o2 --out /tmp/tct2.png
+python3 transfer_curve.py --truth agree --min-votes 5 --min-frac 0.8 --seeds 5 \
+    --source L1 --target H1 --tag agree_reverse --out /tmp/tcr.png
+# Efficiency argument under APS (sec 13.2a), corrected cross-fitting.
+python3 weighted_cp.py --min-votes 5 --min-frac 0.8 --seed 0 \
+    --features both --clf gbm --measure aps --tag cvfix_aps

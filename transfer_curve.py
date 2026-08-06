@@ -67,6 +67,10 @@ def main():
     ap.add_argument("--measure", default="baseline", choices=sorted(MEASURES))
     ap.add_argument("--min-votes", type=int, default=5)
     ap.add_argument("--min-frac", type=float, default=0.8)
+    ap.add_argument("--axis", default="ifo", choices=["ifo", "run"],
+                    help="which column defines source/target. 'run' sweeps the "
+                         "temporal axis (e.g. --axis run --source O3a "
+                         "--target O3b).")
     ap.add_argument("--source", default="H1")
     ap.add_argument("--target", default="L1")
     ap.add_argument("--seeds", type=int, default=5)
@@ -107,10 +111,13 @@ def main():
           + ", ".join(f"{k} {v:.3f}" for k, v in q.items()))
 
     idx = {c: i for i, c in enumerate(CLASSES_22)}
-    src = df[df.ifo == args.source]
-    tgt = df[df.ifo == args.target]
+    if args.axis not in df.columns:
+        sys.exit(f"--axis {args.axis!r} is not a column. Stopping.")
+    src = df[df[args.axis] == args.source]
+    tgt = df[df[args.axis] == args.target]
     if src.empty or tgt.empty:
-        sys.exit(f"Empty source/target. ifo values: {df.ifo.unique()}")
+        sys.exit(f"Empty source/target on axis {args.axis!r}. "
+                 f"Values present: {sorted(df[args.axis].unique())}")
     src_s = src[CLASSES_22].to_numpy(float)
     src_y = src.truth.map(idx).to_numpy(int)
     measure = MEASURES[args.measure]
