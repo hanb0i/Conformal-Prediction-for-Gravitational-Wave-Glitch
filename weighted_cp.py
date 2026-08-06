@@ -638,6 +638,10 @@ def main():
         print("\noracle efficiency frontier (marginal, set size, alpha):")
         for m, z, a in fr:
             print(f"  alpha {a:<6} marginal {m:.4f}   mean set size {z:.3f}")
+        # Persist it: paper_figures.py draws this rather than recomputing, so
+        # the figure cannot drift from the numbers in the text.
+        pd.DataFrame(fr, columns=["marginal", "avg_set_size", "alpha"]).to_csv(
+            os.path.join(args.results, "oracle_frontier.csv"), index=False)
         # Collect every other weighted configuration already on disk so the
         # figure shows the full efficiency spread, not one chosen point.
         spread = []

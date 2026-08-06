@@ -164,3 +164,6 @@ python3 transfer_curve.py --truth agree --min-votes 5 --min-frac 0.8 --seeds 5 \
 # Efficiency argument under APS (sec 13.2a), corrected cross-fitting.
 python3 weighted_cp.py --min-votes 5 --min-frac 0.8 --seed 0 \
     --features both --clf gbm --measure aps --tag cvfix_aps
+
+echo "=== 15. paper figures (single-column, sized for print) ==="
+python3 paper_figures.py
