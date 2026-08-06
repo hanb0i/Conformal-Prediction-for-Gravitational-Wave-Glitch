@@ -3,11 +3,9 @@ Is the detector coverage drop an artifact of WHICH glitches got labelled?
 
 The analysis sample is not a random subset of glitches. A glitch is in it only
 if volunteers looked at it and voted consistently enough to pass the
-min-votes / min-fraction filter, and that happens at very different rates in
-the two detectors:
-
-    any volunteer label in the 22-class taxonomy   H1 84.5%   L1 68.1%
-    passes the headline filter (mv 5, mf 0.8)      H1 37.7%   L1 20.2%
+min-votes / min-fraction filter, and that happens at substantially different
+rates in the two detectors -- the script prints the measured rates before it
+does anything else.
 
 So calibration (H1) and test (L1) are conditioned on different selection
 events, and labelled glitches are systematically higher-confidence than
@@ -227,7 +225,7 @@ def main():
     ap.add_argument("--exclude-phys", default="q_value",
                     help="comma-separated physical columns to drop; q_value is "
                          "sentinel-valued (1e20) on 53-58%% of L1 O1/O2 rows "
-                         "and nowhere in H1 (see label_mapping.md 4a)")
+                         "and nowhere in H1")
     ap.add_argument("--no-cv-shuffle", action="store_true",
                     help="reproduce the superseded run-blocked folds; see "
                          "propensity() docstring. Not for new results.")

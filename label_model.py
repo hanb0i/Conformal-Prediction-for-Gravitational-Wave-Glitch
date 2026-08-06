@@ -5,11 +5,10 @@ WHY
 ---
 The analysis table's truth label is a naive plurality over volunteer votes,
 hardened by a quality filter (`vol_votes >= 5` AND `vol_frac >= 0.8`). That
-filter selects very unevenly across detectors -- 37.7% of H1 glitches survive
-against 20.2% of L1 -- so the calibration set and the test set of the headline
-H1 -> L1 experiment are conditioned on different events. A propensity model
-predicts inclusion at 0.82-0.86 accuracy (selection.py, FINDINGS 14), so the
-selection is far from random.
+filter selects unevenly across detectors, so the calibration set and the test
+set of the H1 -> L1 experiment are conditioned on different events. A
+propensity model predicts inclusion well above chance (see selection.py), so
+the selection is far from random.
 
 A plurality also throws away two things the vote stream plainly contains:
 
@@ -125,7 +124,7 @@ ASSUMPTIONS, AND WHERE THEY ARE VIOLATED
    THE COST IS REAL AND MUST BE READ WITH SECTION 5. A global pi pulls every
    weakly-voted glitch toward the POOLED prevalence, which mechanically
    attenuates any measured prior difference between detectors. `1080Lines` is
-   ~10.7% of H1 and 0.07% of L1 under plurality; a global prior will push L1
+   far more prevalent at H1 than L1 under plurality; a global prior pushes L1
    glitches with thin evidence toward it. `--prior-groups ifo` fits pi
    separately for H1, L1 and the subjects absent from analysis.pkl, and is run
    as a sensitivity so the regularisation artefact can be told apart from a
@@ -159,7 +158,7 @@ from cp_shift import CLASSES_22
 
 # The five volunteer-proposed morphologies with no column in the 22-class score
 # matrix. Modelled here (they carry information about what a glitch is not) but
-# flagged in the output as non-scoreable. See label_mapping.md 3.1.
+# flagged in the output as non-scoreable.
 VOL_ONLY_CLASSES = ["CROWN", "HIGHFREQUENCYBURST", "LOWFREQUENCYBLIP",
                     "PIZZICATO", "70HZLINE"]
 CLASSES_27 = list(CLASSES_22) + VOL_ONLY_CLASSES
@@ -1032,7 +1031,7 @@ def main():
                     help="'global' fits one class prior over all subjects; "
                          "'ifo' fits one per detector (plus one for subjects "
                          "absent from analysis.pkl). See the module docstring "
-                         "and section 5 -- 'global' regularises toward the "
+                         "-- 'global' regularises toward the "
                          "pooled prevalence and attenuates prior shift, 'ifo' "
                          "assumes it.")
     args = ap.parse_args()

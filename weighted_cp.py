@@ -453,7 +453,7 @@ def main():
                marg_all=None):
         row, ok, dev = summarise(name, cond, marg, sup, args.alpha, extra,
                                  args.min_support, cal_eff, args.min_class_ess)
-        # See FINDINGS 10.3: the weighted estimators count unservable test
+        # The weighted estimators count unservable test
         # points as misses while cp_shift.coverage excludes them. Both are
         # emitted so no cross-method comparison silently mixes the two.
         row["marginal_all"] = marg if marg_all is None else marg_all

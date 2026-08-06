@@ -13,7 +13,7 @@ Truth label (--truth)
   vol    volunteer plurality vote, Zenodo 13904422.  NON-CIRCULAR.  Default.
   final  final_label from Zenodo 5911227.  Fuses volunteer votes WITH the ML
          posterior, so coverage against it is OPTIMISTICALLY BIASED. Any
-         observed coverage collapse is therefore a LOWER BOUND on the true one.
+         any coverage shortfall measured against it is therefore conservative.
   ml     ml_label.  Fully circular PLUMBING CHECK ONLY, never a result.
 
 Run build_dataset.py first to produce data/analysis.pkl.
@@ -50,7 +50,7 @@ CIRCULARITY = {
     "vol": "NON-CIRCULAR (volunteer plurality vote, independent of the ML score)",
     "final": "PARTLY CIRCULAR (final_label fuses volunteer votes with the ML "
              "posterior; coverage is optimistically biased and any collapse is "
-             "a LOWER BOUND)",
+             "so any measured shortfall is conservative)",
     "ml": "FULLY CIRCULAR (ml_label is the model's own prediction) -- "
           "PLUMBING CHECK ONLY, NOT A RESULT",
     "ds": "NON-CIRCULAR (Dawid-Skene posterior over volunteer votes only; the "
@@ -58,7 +58,7 @@ CIRCULARITY = {
     "agree": "NON-CIRCULAR, and the most conservative label available: only "
              "glitches where naive plurality and the Dawid-Skene posterior "
              "pick the SAME class. Immune to the failure modes of either "
-             "aggregation scheme (FINDINGS.md section 16.3)",
+             "aggregation scheme",
 }
 
 
@@ -139,15 +139,14 @@ def coverage(test_scores, test_labels, q, n_classes, measure=nonconformity):
         covered[mask] = hit
 
     # TWO CONVENTIONS, both returned, because they are not interchangeable and
-    # mixing them silently corrupts cross-method comparisons (FINDINGS 10.3).
+    # mixing them silently corrupts cross-method comparisons.
     #   `marginal`     EXCLUDES test points whose class has no attainable
     #                  quantile -- coverage among points the method can serve.
     #   `marginal_all` counts those points as misses -- coverage over every
     #                  test point, which is what weighted_cp.py reports.
     # They diverge exactly when the unservable fraction is large: in the L1->H1
-    # run the unweighted estimator is 0.9105 under the first and 0.8474 under
-    # the second. Comparisons against weighted estimators must use
-    # `marginal_all`; the historical numbers in this project use `marginal`.
+    # runs with a large unservable fraction the two differ substantially.
+    # Comparisons against weighted estimators must use `marginal_all`.
     valid = ~np.isnan(q[test_labels])
     marginal = covered[valid].mean() if valid.any() else np.nan
     marginal_all = covered.mean() if len(covered) else np.nan
@@ -372,7 +371,7 @@ def main():
     ap.add_argument("--runs", default="",
                     help="comma-separated observing runs to keep, e.g. "
                          "'O1,O2'. The O3 score columns are inconsistent with "
-                         "ml_confidence (label_mapping.md sec 2), so O1+O2 is "
+                         "ml_confidence, so O1+O2 is "
                          "the clean-posterior subset.")
     ap.add_argument("--min-votes", type=int, default=2,
                     help="minimum volunteer votes for --truth vol")
@@ -381,10 +380,10 @@ def main():
                     help="nonconformity measure")
     ap.add_argument("--min-frac", type=float, default=0.0,
                     help="minimum volunteer plurality fraction. Volunteer "
-                         "labels are noisier at L1 than H1 (0.734 vs 0.803 "
-                         "mean agreement), which is a confound for the "
-                         "detector experiment; raising this matches label "
-                         "quality across detectors.")
+                         "mean plurality agreement differs between the two "
+                         "detectors, which is a confound for the detector "
+                         "experiment; raising this matches label quality "
+                         "across detectors.")
     ap.add_argument("--drop-vote-ties", action="store_true")
     ap.add_argument("--alpha", type=float, default=0.1)
     ap.add_argument("--cal-frac", type=float, default=0.5)
@@ -438,7 +437,7 @@ def main():
         df = df[df.ds_scoreable]
         print(f"dropped {n1 - len(df):,} rows whose DS argmax is a "
               "volunteer-only class with no score column "
-              "(this cut is NOT detector-neutral -- label_mapping.md sec 3.1)")
+              "(this cut is NOT detector-neutral)")
         if args.ds_conf > 0:
             n2 = len(df)
             df = df[df.ds_conf22 >= args.ds_conf]
@@ -487,7 +486,7 @@ def main():
     if not inx.all():
         drop = df.loc[~inx, col].value_counts()
         print(f"\ndropped {int((~inx).sum()):,} rows whose {col} has no score "
-              f"column (see label_mapping.md):")
+              f"column:")
         print(drop.to_string())
     df = df[inx].copy()
     df["truth"] = df[col]
@@ -547,7 +546,7 @@ def main():
 
     # ---- TREATMENT 2: temporal shift
     # O3a->O3b is the headline temporal axis but both sides are the
-    # inconsistent with ml_confidence in O3 (label_mapping.md section 2).
+    # inconsistent with ml_confidence in O3.
     # O1->O2 is the clean control for that caveat: ml_confidence equals
     # max(22 cols) for 100% of rows in both runs, so the deposited scores
     # ARE the model posterior there.
@@ -580,7 +579,7 @@ def main():
                      # Test points whose class has no attainable quantile: CP
                      # cannot emit a prediction set for them at all. They are
                      # excluded from `marginal`, so this must be read alongside
-                     # it -- see FINDINGS.md section 12 (class emergence).
+                     # it -- class emergence.
                      "unservable_n": r["n_test_excluded_nan_q"],
                      "unservable_frac": r["n_test_excluded_nan_q"] / r["n_test"],
                      "classes_served": int((~np.isnan(r["quantiles"])).sum()),

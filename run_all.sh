@@ -54,13 +54,13 @@ python3 diagnostics.py --min-votes 5 --min-frac 0.8 --tag matched \
     --out shift_diagnostic.png
 
 echo
-echo "done. see FINDINGS.md, label_mapping.md, results/, and:"
+echo "done. see results/ and:"
 echo "  coverage_shift_agree.png    Fig 1  per-class coverage on the subset"
 echo "                                     where plurality and Dawid-Skene"
-echo "                                     agree -- USE THIS ONE (sec 17)"
+echo "                                     agree on the label"
 echo "  coverage_shift_matched.png  Fig 1b plurality labels only"
 echo "  coverage_shift.png          Fig 1a unmatched; inflated by label noise"
-echo "                                     at L1, see FINDINGS.md section 5"
+echo "                                     label quality is not matched"
 echo "  transfer_curve.png          Fig 2  how many target labels are needed"
 echo "  shift_diagnostic.png        Fig 3  what predicts the drop"
 
@@ -75,9 +75,9 @@ echo "=== 9. is the weighted-CP failure about the method or about the features? 
 # The domain classifier originally saw only the 22 log-scores. The CSVs also
 # carry seven physical covariates. Sweeping features x classifier separates
 # "the ratio was inestimable" from "the ratio is fine and the method still
-# fails" -- see FINDINGS.md section 13. --features scores --clf logistic
+# fails". --features scores --clf logistic
 # reproduces stage 8 exactly and is the regression check.
-# NOTE: --no-cv-shuffle reproduces the superseded run-blocked folds (sec 13.0);
+# NOTE: --no-cv-shuffle reproduces the superseded run-blocked folds;
 # the default shuffled folds are the correct ones. Both are run so the size of
 # that bug stays documented rather than just asserted.
 for f in scores physical both; do
@@ -89,27 +89,27 @@ for f in scores physical both; do
     done
 done
 # q_value is sentinel-valued (1e20) on 53-58% of L1 O1/O2 rows and nowhere in
-# H1, so confirm it is not what separates the detectors. See label_mapping.md.
+# H1, so confirm it is not what separates the detectors.
 python3 weighted_cp.py --min-votes 5 --min-frac 0.8 --features both --clf gbm \
     --exclude-phys q_value --tag phys_both_gbm_noq
 # Direction check. NOTE: the reverse-direction FAILURE reported in earlier
 # drafts was an artifact of the blocked-fold bug and a 39-point calibration
-# class; with both fixed, weighted beats unweighted here too. See sec 13.1.
+# class; both are corrected here.
 python3 weighted_cp.py --min-votes 5 --min-frac 0.8 --features both --clf gbm \
     --source L1 --target H1 --tag cvfix_both_gbm_reverse
 
-echo "=== 9b. efficiency at MATCHED coverage (the argument in section 13.2) ==="
+echo "=== 9b. efficiency at MATCHED coverage ==="
 # Weighted CP over-covers, and set size grows with coverage, so the fair
 # comparison runs the oracle at the alpha that reproduces the weighted
-# method's realised marginal (0.9358) rather than at nominal.
+# method's realised marginal rather than at nominal.
 python3 weighted_cp.py --min-votes 5 --min-frac 0.8 --seed 0 \
     --features both --clf gbm --alpha 0.064 --tag eff_matched
 
 echo "=== 10. is the drop an artifact of WHICH glitches got labelled? ==="
-# H1 is 37.7% selected into the analysis, L1 only 20.2%, so calibration and
-# test are conditioned on different events. Two lines of evidence: an
+# H1 and L1 are selected into the analysis at different rates, so calibration
+# and test are conditioned on different events. Two lines of evidence: an
 # assumption-free selection-strength sweep, and IPW to the full glitch
-# population (assumes MAR). See FINDINGS.md section 14.
+# population (assumes MAR).
 python3 selection.py --min-votes 5 --min-frac 0.8 --seed 0 --tag matched
 # The corrected marginal is specification-dependent, so report all four.
 for f in scores physical both; do
@@ -120,7 +120,7 @@ for f in scores physical both; do
 done
 
 echo "=== 11. Dawid-Skene label model (does better aggregation fix selection?) ==="
-# Answer: no (FINDINGS.md 15.2) -- the gap does not narrow at matched retention.
+# Reports whether the selection gap narrows at matched retention.
 # Run anyway: it produces the threshold sweep showing the current filter is
 # dominated on both data volume and balance (15.3), establishes that the
 # workflow tiers censor the label menu (15.4), and is what revealed that the
@@ -128,9 +128,8 @@ echo "=== 11. Dawid-Skene label model (does better aggregation fix selection?) =
 python3 label_model.py --seed 0
 
 echo "=== 12. label robustness (Dawid-Skene) and clean-run restriction ==="
-# FINDINGS.md section 16. --ds-conf is NOT optional: without a confidence floor
-# the DS model relabels low-confidence Scattered_Light as 1080Lines and reports
-# 0.0000 coverage on 310 L1 points, which is an artifact (16.2).
+# --ds-conf is NOT optional: without a confidence floor the DS model emits
+# low-confidence relabellings that produce spurious per-class results.
 python3 cp_shift.py --truth vol --min-votes 5 --min-frac 0.8 --runs O1,O2 \
     --seed 0 --tag clean_vol --out /tmp/cv.png
 python3 cp_shift.py --truth ds --ds-conf 0.7 --min-votes 5 --min-frac 0.8 \
@@ -144,12 +143,12 @@ python3 cp_shift.py --truth agree --min-votes 5 --min-frac 0.8 \
 python3 cp_shift.py --truth agree --min-votes 5 --min-frac 0.8 --runs O1,O2 \
     --seed 0 --tag agree_o1o2 --out /tmp/ao.png
 # Label check on the contribution: does the transfer result depend on the
-# label-aggregation scheme? (FINDINGS.md sec 6 -- it does not; it strengthens.)
+# label-aggregation scheme?
 python3 transfer_curve.py --truth agree --min-votes 5 --min-frac 0.8 --seeds 5 \
     --tag agree --out transfer_curve_agree.png
 
 echo "=== 14. open-item closeout: alpha sweep, temporal axis, APS, selection ==="
-# Transfer curve generalisation (sec 6): every alpha, both directions, both
+# Transfer curve generalisation: every alpha, both directions, both
 # temporal axes. --axis run sweeps the temporal axis.
 for a in 0.05 0.2; do
     python3 transfer_curve.py --truth agree --min-votes 5 --min-frac 0.8 \
@@ -161,7 +160,7 @@ python3 transfer_curve.py --truth agree --min-votes 5 --min-frac 0.8 --seeds 5 \
     --axis run --source O1 --target O2 --tag agree_o1_o2 --out /tmp/tct2.png
 python3 transfer_curve.py --truth agree --min-votes 5 --min-frac 0.8 --seeds 5 \
     --source L1 --target H1 --tag agree_reverse --out /tmp/tcr.png
-# Efficiency argument under APS (sec 13.2a), corrected cross-fitting.
+# Efficiency argument under APS, corrected cross-fitting.
 python3 weighted_cp.py --min-votes 5 --min-frac 0.8 --seed 0 \
     --features both --clf gbm --measure aps --tag cvfix_aps
 

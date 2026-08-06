@@ -224,20 +224,29 @@ data/
 # Working files, held back until publication.
 # ---------------------------------------------------------------------------
 
-# NOTE: working notes, results and analysis code ARE tracked in this repo.
-# They are protected by the repository being PRIVATE, not by .gitignore.
-# Before making this repository public, review what is tracked -- and remember
-# that going public exposes the full commit history, not just the current tree.
+# Only the analysis CODE is tracked. Working notes, numeric results, figures,
+# derived data and manuscripts stay local, so this repository is safe to make
+# public at any time. Keep it that way: if you add a file that records a
+# result rather than computing one, ignore it.
 
-# Drafts and manuscripts are never tracked; they stay local.
+# Notes, findings and manuscripts are never tracked; they stay local.
+# Markdown is blanket-ignored with only README.md whitelisted, so a new notes
+# file is private by default rather than by remembering to add it here.
+*.md
+!README.md
 *.docx
 drafts/
 notes/
 paper/
 
-# Vector figure intermediates (raster figures are tracked)
+# Figures are outputs, not source
+*.png
 *.svg
 *.eps
+*.pdf
+
+# Numeric results
+results/
 
 # Derived data and scratch artifacts. Everything under data/ is either
 # re-fetchable from Zenodo (checksum-verified by fetch_data.py) or regenerable

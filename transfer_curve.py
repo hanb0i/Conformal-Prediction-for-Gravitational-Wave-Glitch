@@ -77,7 +77,7 @@ def main():
     ap.add_argument("--truth", default="vol", choices=["vol", "agree"],
                     help="'agree' restricts to glitches where the naive "
                          "plurality and the Dawid-Skene argmax pick the same "
-                         "class (FINDINGS.md sec 17). The transfer result is a "
+                         "class. The transfer result is a "
                          "comparison between calibration strategies on a fixed "
                          "label set, so it should not be label-sensitive -- "
                          "this is the check of that argument.")
