@@ -229,17 +229,14 @@ data/
 # Before making this repository public, review what is tracked -- and remember
 # that going public exposes the full commit history, not just the current tree.
 
-# Paper source IS tracked (see paper/). Only build artifacts are ignored.
+# The paper draft is NOT tracked. It lives in paper/ locally only.
+# NOTE: commits 7e4db8c..0d560f9 already contain it, so it remains in the
+# repository history until that history is rewritten -- and making this
+# repository public would expose it. See the note at the top of this section.
 *.docx
 drafts/
 notes/
-paper/*.aux
-paper/*.log
-paper/*.out
-paper/*.bbl
-paper/*.blg
-paper/*.synctex.gz
-paper/paper.pdf
+paper/
 
 # Vector figure intermediates (raster figures are tracked)
 *.svg
