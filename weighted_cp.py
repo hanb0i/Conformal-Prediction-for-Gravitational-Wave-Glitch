@@ -34,6 +34,7 @@ Usage:
 """
 
 import argparse
+import glob
 import os
 import sys
 
@@ -637,8 +638,24 @@ def main():
         print("\noracle efficiency frontier (marginal, set size, alpha):")
         for m, z, a in fr:
             print(f"  alpha {a:<6} marginal {m:.4f}   mean set size {z:.3f}")
+        # Collect every other weighted configuration already on disk so the
+        # figure shows the full efficiency spread, not one chosen point.
+        spread = []
+        for g in sorted(glob.glob(os.path.join(args.results,
+                                               "weighted_cp_cvfix_*.csv"))):
+            if "perclass" in g or "reverse" in g or "rev" in g:
+                continue
+            try:
+                w = pd.read_csv(g)
+                w = w[w.method == "weighted_labelfree"]
+                if len(w) and np.isfinite(w.avg_set_size.iloc[0]):
+                    spread.append((float(w.marginal.iloc[0]),
+                                   float(w.avg_set_size.iloc[0])))
+            except Exception as e:
+                print(f"  (skipped {g}: {e})")
+        print(f"efficiency spread: {len(spread)} weighted configurations")
         plot(out, pc, args.alpha, args.plot, args.source, args.target,
-             args.measure, fr)
+             args.measure, fr, spread)
 
 
 def oracle_frontier(tgt_s, tgt_y, seed, n_classes, measure, alphas):
@@ -665,7 +682,7 @@ def oracle_frontier(tgt_s, tgt_y, seed, n_classes, measure, alphas):
 
 
 def plot(summary, perclass, alpha, out, source, target, measure,
-         frontier=None):
+         frontier=None, spread=None):
     """
     Three panels, because the conclusion is a trade-off and a two-panel
     coverage-only figure asserted the opposite conclusion for two revisions.
@@ -731,6 +748,16 @@ def plot(summary, perclass, alpha, out, source, target, measure,
         axes[2].scatter(s.loc[m, "marginal"], s.loc[m, "avg_set_size"],
                         s=150, color=c, zorder=3,
                         label=nice[m].replace("\n", " "))
+    # Every weighted configuration, so the efficiency argument does not rest on
+    # whichever one happens to be plotted. The text quotes the most EFFICIENT
+    # configuration attaining nominal (scores/gbm); showing only the most
+    # accurate one (both/gbm) would overstate the gap.
+    if spread:
+        sx = [p[0] for p in spread]
+        sy = [p[1] for p in spread]
+        axes[2].scatter(sx, sy, s=42, facecolors="none", edgecolors="C1",
+                        lw=1.3, zorder=2,
+                        label="other weighted configs")
     if frontier:
         fx, fy = [p[0] for p in frontier], [p[1] for p in frontier]
         axes[2].plot(fx, fy, color="C0", lw=1.4, ls="-", alpha=0.55, zorder=2,
