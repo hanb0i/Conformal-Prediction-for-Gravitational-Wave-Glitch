@@ -235,6 +235,7 @@ data/
 *.md
 !README.md
 *.docx
+paper_figures.py
 drafts/
 notes/
 paper/

@@ -362,9 +362,9 @@ def main():
                     choices=["vol", "final", "ml", "ds", "agree"],
                     help="'ds' uses the Dawid-Skene argmax from "
                          "data/ds_labels.pkl instead of the naive plurality. "
-                         "Within the mv5/mf0.8 filter only ~3.5%% of labels "
-                         "differ, so it is a robustness check rather than a "
-                         "different experiment.")
+                         "Under a tight quality filter the two schemes agree "
+                         "on most labels, so this is a robustness check "
+                         "rather than a different experiment.")
     ap.add_argument("--ds-labels", default="data/ds_labels.pkl")
     ap.add_argument("--ds-conf", type=float, default=0.0,
                     help="minimum DS posterior on the argmax, for --truth ds")
