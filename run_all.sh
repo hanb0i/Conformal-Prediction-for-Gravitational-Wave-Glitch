@@ -2,15 +2,16 @@
 # Full reproduction. Seed 0 unless stated. Downloads are MD5-verified;
 # re-running skips files already verified.
 #
-# Stages 1-15 are the first-round analysis on data/analysis.pkl. Stages 16-27
-# are the revision: stage 16 builds the cleaned table data/analysis_clean.pkl
-# (classifier training glitches removed, re-uploads collapsed) and every later
-# stage runs on it. Several revision stages take tens of minutes. Stages 28-33
-# re-run the verification checks on the revision's results.
+# Stages 1-15 are the analysis on the uncleaned table data/analysis.pkl.
+# Stages 16-27 are the cleaned-table stages: stage 16 builds the cleaned table
+# data/analysis_clean.pkl (classifier training glitches removed, re-uploads
+# collapsed) and every later stage runs on it. Several cleaned-table stages
+# take tens of minutes. Stages 28-33 re-run the verification checks on the
+# cleaned-table results.
 set -euo pipefail
 cd "$(dirname "$0")"
 
-# The revision runs used two threads per BLAS/OpenMP pool.
+# The cleaned-table runs used two threads per BLAS/OpenMP pool.
 export OMP_NUM_THREADS="${OMP_NUM_THREADS:-2}"
 export OPENBLAS_NUM_THREADS="${OPENBLAS_NUM_THREADS:-2}"
 export MKL_NUM_THREADS="${MKL_NUM_THREADS:-2}"
@@ -170,7 +171,7 @@ else
 fi
 
 # =============================================================================
-# Revision (stages 16-27). Every number from here on is on the cleaned table.
+# Stages 16-27. Every number from here on is on the cleaned table.
 # cp_shift.py reference runs, used only for cross-checks, go to $REF.
 # =============================================================================
 CLEAN=data/analysis_clean.pkl
@@ -215,7 +216,8 @@ python3 conventions.py --data data/analysis_reuponly.pkl --expect-rows 153394 \
     --bootstrap 0 --null-seeds 0 --seed 0 --tag C1_reuponly
 
 echo "=== 18. multiplicity-corrected per-class intervals ==="
-# The comparison with the first-round file is made only when that file exists.
+# The comparison with the earlier uncleaned-table file is made only when that
+# file exists.
 CMP_C2=""
 if [ -f results/rev_E5_multiplicity_perclass.csv ]; then
     CMP_C2="--compare-to results/rev_E5_multiplicity_perclass.csv"
@@ -223,7 +225,8 @@ fi
 python3 -u multiplicity.py --data "$CLEAN" --bootstrap 20000 --seed 0 \
     --drop Koi_Fish --prefix rev_C2_multiplicity --table1-dir "" $CMP_C2 \
     --fig figs_rev/C2_multiplicity.png
-# Family sensitivity: the submitted paper's three-class exclusion.
+# Family sensitivity: the three-class exclusion (Koi_Fish, Extremely_Loud,
+# 1080Lines).
 python3 -u multiplicity.py --data "$CLEAN" --bootstrap 20000 --seed 0 \
     --prefix rev_C2_multiplicity --tag drop3 --table1-dir "" $CMP_C2 \
     --fig figs_rev/C2_multiplicity_drop3.png
@@ -237,7 +240,7 @@ python3 -u o3_validity.py --data "$CLEAN" --prefix rev_C3 --fig-prefix C3 \
     --bootstrap 500 --seed 0
 python3 -u rev_E2V_verify.py --data "$CLEAN" \
     --e2-regime-days results/rev_C3_regime_days.csv \
-    --prefix rev_C3_verify --first-round-data data/analysis.pkl --seed 0
+    --prefix rev_C3_verify --compare-data data/analysis.pkl --seed 0
 
 echo "=== 20. target-label budget: augmented, target-only, target-first ==="
 TC="--data $CLEAN --expect-rows 150661 --truth agree --min-votes 5 --min-frac 0.8 --seed 0 --seeds 10 --strategies augmented target_only target_first --extended --prefix rev_C4_tc_"
@@ -284,7 +287,8 @@ for spec in "ifo H1 L1 h1l1" "ifo L1 H1 l1h1" "run O3a O3b o3ao3b" "run O1 O2 o1
 done
 python3 cp_shift.py --data "$CLEAN" --truth agree --min-votes 5 --min-frac 0.8 \
     --results "$REF" --tag clean --out "$REF/clean.png"
-# The comparison with the first-round grid is made only when it is on disk.
+# The comparison with the earlier uncleaned-table grid is made only when it is
+# on disk.
 CMP_C5A=""
 if ls results/rev_E3a_run_*.csv >/dev/null 2>&1 \
         && ls results/rev_E3a_verify_run_*.csv >/dev/null 2>&1; then
@@ -399,12 +403,12 @@ python3 check_C8_blockperm.py --data "$CLEAN" --perms 1000 --seed 11 --overwrite
 
 echo
 echo "done. see results/ and:"
-echo "  coverage_shift_agree.png    first round: per-class coverage on the"
+echo "  coverage_shift_agree.png    uncleaned table: per-class coverage on the"
 echo "                              subset where plurality and Dawid-Skene"
 echo "                              agree on the label"
-echo "  coverage_shift_matched.png  first round: plurality labels only"
-echo "  coverage_shift.png          first round: label quality not matched"
-echo "  transfer_curve.png          first round: target labels needed"
-echo "  shift_diagnostic.png        first round: label-free diagnostic"
-echo "  results/rev_C*_*.csv        revision, cleaned table (stages 17-33)"
-echo "  figs_rev/C*_*.{png,pdf}     revision figures"
+echo "  coverage_shift_matched.png  uncleaned table: plurality labels only"
+echo "  coverage_shift.png          uncleaned table: label quality not matched"
+echo "  transfer_curve.png          uncleaned table: target labels needed"
+echo "  shift_diagnostic.png        uncleaned table: label-free diagnostic"
+echo "  results/rev_C*_*.csv        cleaned table (stages 17-33)"
+echo "  figs_rev/C*_*.{png,pdf}     cleaned-table figures"

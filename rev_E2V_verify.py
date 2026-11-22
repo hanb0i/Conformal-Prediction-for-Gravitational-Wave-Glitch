@@ -27,7 +27,7 @@ Checks, in order:
 Only the focus class gets bootstrap CIs (calibration resampled within the
 class and the test set resampled each replicate, 500 by default).
 
-Clean-sample round (agent C3). Additions, still without importing
+Clean-sample additions (tag C3), still without importing
 o3_validity.py:
   * the expected agreement-subset size follows --data (166,768 for
     analysis.pkl, 150,661 for analysis_clean.pkl) unless --expect-rows is
@@ -50,7 +50,7 @@ Usage:
         --e2-regime-days results/rev_C3_regime_days.csv \\
         --prefix rev_C3_verify --seed 0
 Outputs: results/<prefix>_checks.csv, results/<prefix>_donly_daily.csv
-(default prefix rev_E2V, the first round).
+(default prefix rev_E2V, the uncleaned-table run).
 """
 
 import argparse
@@ -146,8 +146,9 @@ def main():
     ap.add_argument("--data", default="data/analysis.pkl")
     ap.add_argument("--ds-labels", default="data/ds_labels.pkl")
     ap.add_argument("--e2-regime-days", default="results/rev_E2_regime_days.csv")
-    ap.add_argument("--first-round-data", default=None,
-                    help="check 11: the first-round table (data/analysis.pkl) "
+    ap.add_argument("--compare-data", "--first-round-data",
+                    dest="first_round_data", metavar="PKL", default=None,
+                    help="check 11: the uncleaned table (data/analysis.pkl) "
                          "to compare the older-version focus cell against")
     ap.add_argument("--results", default="results")
     ap.add_argument("--alpha", type=float, default=0.1)
@@ -518,7 +519,7 @@ def main():
             ds[["gravityspy_id", "ds_label22", "ds_scoreable"]],
             on="gravityspy_id", how="inner")
         a0 = add_day_key(m0[agreement_mask(m0)].copy())
-        print(f"  first-round agreement subset {len(a0):,} rows")
+        print(f"  comparison-table agreement subset {len(a0):,} rows")
         mo3 = add_day_key(m[m.run.isin(["O3a", "O3b"])].copy())
         B_ = add_day_key(B_.copy())
 
@@ -528,15 +529,15 @@ def main():
         a0["version"] = vers(a0)
         mo3["version"] = vers(mo3)
         A0, B0 = a0[a0.run == "O3a"], a0[a0.run == "O3b"]
-        # O3b test rows: surplus re-upload copies inside the first-round
+        # O3b test rows: surplus re-upload copies inside the comparison-table
         # agreement subset, and glitches that leave it altogether because
         # their most-voted copy fails the filters.
         kb0, kb1 = set(B0.key), set(B_.key)
         surplus = len(B0) - len(kb0)
         gone = len(kb0 - kb1)
-        print(f"  O3b agreement rows: first round {len(B0):,}, this data "
+        print(f"  O3b agreement rows: comparison table {len(B0):,}, this data "
               f"{len(B_):,}; surplus re-upload copies {surplus:,} "
-              f"({surplus / len(B0):.4f} of first-round rows); glitches whose "
+              f"({surplus / len(B0):.4f} of comparison-table rows); glitches whose "
               f"kept copy fails the filters {gone:,}; glitches new to the "
               f"subset {len(kb1 - kb0):,}")
         rec("11_O3b_rows", "both", "first_round", len(B0), len(B0))
@@ -553,7 +554,7 @@ def main():
             (A0.vol_label == K).sum()), q0)
         rec("11_focus_threshold_O3a", "both", "this_data", int(
             (A_.vol_label == K).sum()), q1)
-        print(f"  O3a {K} threshold: first round {q0:.4f}, this data {q1:.4f}")
+        print(f"  O3a {K} threshold: comparison table {q0:.4f}, this data {q1:.4f}")
         for v in ("old", "new"):
             t0 = B0[(B0.version == v) & (B0.vol_label == K)]
             t1 = B_[(B_.version == v) & (B_.vol_label == K)]
@@ -592,10 +593,10 @@ def main():
             }
             for nm, (nn, vv) in vals.items():
                 rec("11_" + nm, "both", v, nn, vv)
-            print(f"  {v}: first round {len(t0):,} rows = {len(k0):,} "
+            print(f"  {v}: comparison table {len(t0):,} rows = {len(k0):,} "
                   f"glitches (cov {hit(t0, q0):.4f} by row, {hit(u0, q0):.4f} "
                   f"by glitch); this data {len(t1):,} (cov {hit(t1, q1):.4f}; "
-                  f"{hit(t1, q0):.4f} at the first-round threshold). "
+                  f"{hit(t1, q0):.4f} at the comparison-table threshold). "
                   f"{len(lost):,} glitches drop out: they cover "
                   f"{vals['glitches_lost_cov_thr_first'][1]:.3f}; their "
                   f"kept copy has vol_frac < 0.8 for "

@@ -39,7 +39,7 @@ identically rather than approximately.
 Usage:
     python3 selection.py --min-votes 5 --min-frac 0.8
 
-Revised-paper mode (additive; the legacy outputs above are unchanged):
+--prefix mode (additive; the legacy outputs above are unchanged):
 
     python3 selection.py --data data/analysis_clean.pkl --truth agree \\
         --grid --boot 500 --prefix rev_C10
@@ -243,7 +243,7 @@ def sweep(df, args, measure, idx, n_classes):
     return out
 
 
-# ----------------------------------------------------------------- revised mode
+# ----------------------------------------------------------------- --prefix mode
 
 def inclusion_masks(df, args):
     """
@@ -851,7 +851,7 @@ def main():
                          "propensity() docstring. Not for new results.")
     ap.add_argument("--seed", type=int, default=0)
     ap.add_argument("--tag", default="matched")
-    # ---- additive options (revised paper); defaults keep the legacy run
+    # ---- additive options (--prefix mode); defaults keep the legacy run
     ap.add_argument("--truth", default="vol", choices=["vol", "agree"],
                     help="vol: volunteer plurality (legacy). agree: "
                          "plurality == Dawid-Skene argmax, built exactly as "
@@ -862,22 +862,22 @@ def main():
                          "known agreement counts for analysis.pkl / "
                          "analysis_clean.pkl at mv5 mf0.8")
     ap.add_argument("--prefix", default="",
-                    help="revised mode: write results/<prefix>_*.csv with "
+                    help="--prefix mode: write results/<prefix>_*.csv with "
                          "(I)/(R)/(S) conventions and the paper support rule; "
                          "legacy selection_*.csv files are not written")
     ap.add_argument("--grid", action="store_true",
-                    help="revised mode: all six feature x classifier specs "
+                    help="--prefix mode: all six feature x classifier specs "
                          "without the --exclude-phys columns, plus the four "
                          "physical/both specs with q_value included")
     ap.add_argument("--boot", type=int, default=0,
-                    help="revised mode: bootstrap replicates for CIs "
+                    help="--prefix mode: bootstrap replicates for CIs "
                          "(propensity weights held fixed)")
     ap.add_argument("--paper-min-cal", type=int, default=500)
     ap.add_argument("--paper-min-test", type=int, default=500)
     ap.add_argument("--report-classes", default="Blip,Power_Line",
                     help="classes always reported, eligible or not")
     ap.add_argument("--by-run", action="store_true",
-                    help="revised mode: also write <prefix>_byrun.csv, the "
+                    help="--prefix mode: also write <prefix>_byrun.csv, the "
                          "per-class weight share and coverage by observing "
                          "run (unweighted and ipw_both)")
     args = ap.parse_args()
@@ -911,7 +911,7 @@ def main():
                & (df.vol_votes >= args.min_votes)
                & (df.vol_frac >= args.min_frac))
     if args.truth == "agree":
-        # Same masks as the revised mode; the legacy tables then describe the
+        # Same masks as --prefix mode; the legacy tables then describe the
         # agreement sample. `lab` becomes the agreement base (pre vote filter).
         inc_m, base_m, _ = inclusion_masks(df, args)
         check_against_load_table(df, inc_m, args)

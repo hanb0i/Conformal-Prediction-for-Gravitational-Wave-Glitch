@@ -1,5 +1,5 @@
 """
-Build the cleaned analysis table used for every number in the revised paper.
+Build the cleaned analysis table used for every number in the paper.
 
 data/analysis.pkl (build_dataset.py) has two properties that bias a
 calibration/test comparison. This script removes both and writes

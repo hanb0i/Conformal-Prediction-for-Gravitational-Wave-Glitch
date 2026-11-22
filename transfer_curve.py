@@ -70,8 +70,8 @@ the n at which target_only first overtakes it, and n*, under each of the
 three conventions). `--collect` stacks several per-run CSVs into one summary
 table and one figure without reloading the data.
 
-Third strategy (opt-in, `--strategies ... target_first`; revision round 2)
--------------------------------------------------------------------------
+Third strategy (opt-in, `--strategies ... target_first`)
+--------------------------------------------------------
   target_first  per class k: the target-only threshold when it is attainable
                 from the n target labels, i.e. ceil((n_k^T+1)(1-alpha)) <=
                 n_k^T; otherwise the source-only threshold for that class
@@ -85,7 +85,7 @@ Third strategy (opt-in, `--strategies ... target_first`; revision round 2)
                 transfer and equals augmented at n = 0 (asserted). It draws
                 nothing from the RNG, so adding it changes no other number.
 
-`--extended` (round 2) adds, per (strategy, n, seed):
+`--extended` adds, per (strategy, n, seed):
   set_size_cert     mean number of labels in the set from classes WITH a
                     finite threshold ("certified"); = set_size, NaN -> 0
   set_size_uncert   labels added only by an infinite threshold under (I)
@@ -145,7 +145,7 @@ STRATEGIES = ("augmented", "target_only", "target_first")
 SUPPORT_MIN = 30          # common support set for worst class and CovGap
 HEADLINE_MIN = 500        # headline rule: >= 500 calibration and >= 500 test
 HEADLINE_EXCLUDE = ("Koi_Fish",)
-# Classes every revised-paper table reports, per (source, target).
+# Classes every paper table reports, per (source, target).
 ALWAYS_REPORT = {("H1", "L1"): ["Blip", "Power_Line"],
                  ("L1", "H1"): ["Whistle"],
                  ("O3a", "O3b"): ["Low_Frequency_Lines"],
@@ -213,7 +213,7 @@ def evaluate(cal, test_s, test_y, alpha, measure, q=None):
 
 def evaluate_ext(q, n_cal_k, origin, nc, test_y, alpha):
     """
-    Round-2 metrics from a threshold vector `q` (NaN = no finite threshold),
+    Extended metrics from a threshold vector `q` (NaN = no finite threshold),
     the per-class calibration count behind each threshold `n_cal_k`, the
     threshold's `origin` per class ('pooled', 'target', 'source' or 'none'),
     and the test half's nonconformity matrix `nc` (n_test x K).
@@ -339,7 +339,7 @@ AGG_COLS = ["marginal", "marginal_all", "marginal_inf", "unservable_frac",
             "worst_dev", "worst_dev_all", "worst_dev_inf", "n_below_5pp",
             "n_below_5pp_all", "n_below_5pp_inf", "set_size", "set_size_inf",
             "n_classes_served", "test_twin_in_cal_frac"]
-# round-2 numeric columns, aggregated only when present (--extended)
+# extended numeric columns, aggregated only when present (--extended)
 AGG_COLS_EXT = ["set_size_cert", "set_size_uncert", "set_size_fallback",
                 "covgap_inf", "covgap_all", "covgap_served", "n_classes_ge30",
                 "worst_cov_inf", "worst_cov_all", "t1_worst_cov",
@@ -371,7 +371,7 @@ def aggregate(res):
     return agg.reset_index()
 
 
-# ------------------------------------------------- round-2 label-budget summary
+# ------------------------------------------------ extended label-budget summary
 
 BUDGET_CONV = {"R": "marginal_all", "I": "marginal_inf"}
 TOL = 0.005
@@ -514,7 +514,7 @@ def summarize_budget(res, alpha):
 
 def headline_table(perclass, setting, source, target, alpha):
     """
-    Seed-mean per-class coverage of (a) the classes every revised table
+    Seed-mean per-class coverage of (a) the classes every paper table
     reports on this axis and (b) the headline-rule worst class, determined
     afresh: lowest seed-mean coverage at augmented n = 0 (pure transfer) among
     classes with >= 500 calibration and >= 500 test points in EVERY seed,
@@ -661,7 +661,7 @@ def summarize(res, alpha):
 
     aug_n0            augmented at n = 0 (pure transfer)
     aug_at_nmax       augmented at the largest n in the grid -- what the
-                      first round tabulated as "augmented best"
+                      earlier summary tabulated as "augmented best"
     aug_best          max over n of the seed-mean augmented marginal, and the
                       n where it occurs (the literal "best" configuration)
     overtake_*        smallest n at which the seed-mean target_only marginal
@@ -671,7 +671,7 @@ def summarize(res, alpha):
     nstar_1pct        smallest n with seed-mean target_only marginal >= 1-alpha
                       AND seed-mean unservable fraction < 1%
     nstar_1pct_round3 the same with the marginal rounded to 3 decimals first;
-                      reproduces how the first round read the table
+                      reproduces how the earlier summary read the table
     nstar_cov         smallest n with marginal >= 1-alpha, no unservable cap
     nstar_tol005      smallest n with marginal >= 1-alpha-0.005 and < 1%
                       unservable; *_stable = smallest n from which every
@@ -782,7 +782,7 @@ def collect(args):
 
 
 def collect_budget(args, names):
-    """Round-2 outputs from --extended per-run CSVs (and their _perclass)."""
+    """Extended outputs from --extended per-run CSVs (and their _perclass)."""
     want = (args.collect_budget_out or args.collect_table_out
             or args.collect_headline_out or args.budget_fig)
     if not want:
@@ -936,14 +936,14 @@ def main():
     ap.add_argument("--collect-names", nargs="+", default=None)
     ap.add_argument("--collect-out", default=None)
     ap.add_argument("--collect-fig", default=None)
-    # ---- round 2 (additive; defaults reproduce the historical outputs)
+    # ---- extended options (additive; defaults reproduce the historical outputs)
     ap.add_argument("--strategies", nargs="+",
                     default=["augmented", "target_only"],
                     choices=list(STRATEGIES),
                     help="calibration strategies to run (default: the two "
                          "historical ones, in historical row order)")
     ap.add_argument("--extended", action="store_true",
-                    help="write the round-2 columns, <tag>_perclass.csv and "
+                    help="write the extended columns, <tag>_perclass.csv and "
                          "<tag>_budget.csv")
     ap.add_argument("--expect-rows", type=int, default=None,
                     help="stop unless the filtered sample has exactly this "
@@ -1191,7 +1191,7 @@ def main():
                                 f"{args.prefix}{args.tag}_budget.csv")
         bud.to_csv(bud_path, index=False)
         print(f"Wrote {pc_path} ({len(pc):,} rows)\nWrote {bud_path}")
-        print("\nround-2 table (seed means; (I) = infinite threshold, "
+        print("\nextended table (seed means; (I) = infinite threshold, "
               "(R) = refusal counted as a miss):")
         print(agg_full[["strategy", "n_target", "marginal_inf",
                         "marginal_inf_sd", "marginal_all", "marginal_all_sd",

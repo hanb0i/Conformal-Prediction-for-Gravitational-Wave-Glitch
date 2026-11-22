@@ -63,7 +63,7 @@ def main():
     if os.path.exists(out) and not args.overwrite:
         sys.exit(f"{out} exists; pass --overwrite to replace it. Stopping.")
 
-    # The revised paper's headline rule excludes Koi_Fish only.
+    # The paper's headline rule excludes Koi_Fish only.
     W.DAGGER = {"Koi_Fish"}
     with contextlib.redirect_stdout(io.StringIO()):
         df = W.load_agree(args.data, args.ds_labels)

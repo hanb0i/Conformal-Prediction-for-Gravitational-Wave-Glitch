@@ -1,10 +1,11 @@
 """
-Collect the E3a weighted-CP grid into tables and figures for the revision.
+Collect the E3a weighted-CP grid into tables and figures.
 
-Reviewer XpHa said weighted CP was evaluated only on H1 -> L1 and asked for
-the per-class effective sample size. Reviewer Hrqi pointed out that the
-weighted method used an infinite threshold where the unweighted one counted a
-miss. weighted_cp.py --unattainable both now scores all four methods under
+Weighted CP is evaluated on every axis, not only H1 -> L1, with the per-class
+effective sample size, and with every method under the same rule for
+unattainable thresholds (an infinite threshold for the weighted method and a
+counted miss for the unweighted one would not be a like-for-like comparison).
+weighted_cp.py --unattainable both scores all four methods under
 ONE rule, on all four axes, and writes three files per run:
 results/<prefix>_<tag>.csv, <prefix>_perclass_<tag>.csv and
 <prefix>_frontier_<tag>.csv. This script reads those files and writes no new
@@ -16,8 +17,8 @@ Outputs
   results/rev_E3a_headline.csv      test_set=full, every method, both rules
   results/rev_E3a_matched.csv       source-calibrated methods: the oracle at
                                     matched coverage and the set-size ratio,
-                                    under each rule and under the submitted
-                                    paper's mixed pairing
+                                    under each rule and under the mixed
+                                    pairing of the uncleaned-table comparison
   results/rev_E3a_class_ess.csv     per-class calibration Kish ESS for every
                                     method, configuration and axis
   results/rev_E3a_frontier.csv      oracle alpha sweep per axis and rule. It
@@ -35,8 +36,8 @@ Outputs
 Usage:
     python3 rev_E3a_report.py
 
-Clean-sample round (C5a; additive, defaults unchanged)
------------------------------------------------------
+Clean-sample run (C5a; additive, defaults unchanged)
+---------------------------------------------------
     python3 rev_E3a_report.py --prefix rev_C5a_run --out rev_C5a \\
         --fig-prefix C5a --title-note "clean agreement subset, q_value excluded" \\
         --cp-shift-ref <cp_shift.py --data data/analysis_clean.pkl summary> \\
@@ -63,7 +64,7 @@ as figs_rev/<fig-prefix>_frontier and _class_ess):
   <out>_full_vs_half.csv   source-calibrated methods on the whole target vs
                            on the oracle's held-out half
   <out>_vs_first_round.csv with --compare-prefix: the same axis, config,
-                           rule and method in the earlier round, side by side
+                           rule and method in the earlier run, side by side
 The run must pass internal checks (certified + uncertified = set size, and
 others; c5a_checks) or the script stops.
 weighted_classcond rows are written to the CSVs by weighted_cp.py but are left
@@ -468,7 +469,7 @@ def write_markdown(s, ce, path, truth="agree"):
                            zip(br.features, br.clf)]
         br = br.sort_values(["cfg_order", "unattainable"],
                             ascending=[True, False])
-        lines.append("\n### Bridge: plurality labels (the submitted paper's "
+        lines.append("\n### Bridge: plurality labels (the uncleaned-table "
                      "weighted-CP sample), H1→L1\n")
         lines.append(md_table(
             br, ["config", "unattainable", "legacy_marginal",
@@ -502,7 +503,7 @@ def write_markdown(s, ce, path, truth="agree"):
                          values=["marginal_all", "avg_set_size",
                                  "set_size_ratio_matched"]).reset_index()
     piv.columns = ["_".join([c for c in col if c]) for col in piv.columns]
-    lines.append("\n### Full target vs the shared held-out half (Hrqi 3)\n")
+    lines.append("\n### Full target vs the shared held-out half\n")
     lines.append(md_table(
         piv, ["axis_name", "config", "unattainable", "marginal_all_full",
               "marginal_all_half", "avg_set_size_full", "avg_set_size_half",
@@ -515,7 +516,7 @@ def write_markdown(s, ce, path, truth="agree"):
     print(f"Wrote {path}")
 
 
-# ===================================================== C5a: clean-sample round
+# ======================================================= C5a: clean-sample run
 #
 # Additive. Reads the same per-run files; writes no new estimates. Primary
 # convention (I) = weighted_cp.py 'include'; (R) = 'refuse' (inclusive
@@ -902,9 +903,9 @@ def c5a_full_vs_half(s):
 
 
 def c5a_compare(results, prefix, exact_prefix, now):
-    """This round against an earlier one, same axis/config/rule/method.
+    """This run against an earlier one, same axis/config/rule/method.
 
-    The earlier round (E3a) used data/analysis.pkl and kept q_value in the
+    The earlier run (E3a) used data/analysis.pkl and kept q_value in the
     physical block, so for both/* and physical/* two things change at once;
     for scores/* only the sample changes. The earlier certified/uncertified
     split is reconstructed exactly: under refuse every label is certified,
@@ -953,10 +954,10 @@ def c5a_compare(results, prefix, exact_prefix, now):
     b = now[sel(now)][key + cols].set_index(key)
     for name, z in (("earlier", a), ("this", b)):
         if z.index.duplicated().any():
-            sys.exit(f"duplicate keys in the {name} round. Stopping.")
+            sys.exit(f"duplicate keys in the {name} run. Stopping.")
     out = a.join(b, how="outer", lsuffix="_r1", rsuffix="_c5a").reset_index()
     out.insert(4, "q_value_in_r1", out.features.isin(["both", "physical"]))
-    print(f"first-round comparison: {len(a):,} earlier rows, {len(b):,} "
+    print(f"comparison with the earlier run: {len(a):,} earlier rows, {len(b):,} "
           f"now, {len(out):,} joined")
     return out
 
@@ -1010,7 +1011,7 @@ def main():
                     help="keep only rows from runs with this seed")
     ap.add_argument("--markdown", default="",
                     help="also write the notes tables as Markdown here")
-    # ---- clean-sample round (C5a). Defaults reproduce the E3a behaviour.
+    # ---- clean-sample run (C5a). Defaults reproduce the E3a behaviour.
     ap.add_argument("--fig-prefix", default="E3a",
                     help="figure file prefix in --figs (E3a: E3a_frontier, "
                          "E3a_class_ess)")
@@ -1027,12 +1028,12 @@ def main():
     ap.add_argument("--c5a-markdown", default="",
                     help="with --c5a: write the C5a notes tables here")
     ap.add_argument("--compare-prefix", default="",
-                    help="with --c5a: run prefix of an earlier round (e.g. "
+                    help="with --c5a: run prefix of an earlier run (e.g. "
                          "rev_E3a_run) to set side by side with this one in "
                          "<out>_vs_first_round.csv")
     ap.add_argument("--compare-exact-prefix", default="",
                     help="with --compare-prefix: run prefix holding the "
-                         "earlier round's exact every-class fraction (e.g. "
+                         "earlier run's exact every-class fraction (e.g. "
                          "rev_E3a_verify_run)")
     args = ap.parse_args()
 

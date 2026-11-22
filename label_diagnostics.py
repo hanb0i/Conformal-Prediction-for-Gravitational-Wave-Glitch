@@ -2,15 +2,14 @@
 Label-provenance diagnostics: where do the truth labels come from, and can the
 cross-domain under-coverage be blamed on them?
 
-The submitted paper attributed the label-conditional under-coverage of Mondrian
-CP under detector/run shift to "within-class covariate shift, not a change in
-the label prior". Reviewer XpHa (ML4PS 2026) pointed out that the class-prior
-control rules out label-prior shift only, and does not separate covariate shift
-from (i) detector-dependent label noise, (ii) volunteer behaviour drift,
-(iii) selection by the agreement filter, or (iv) score-column problems. The
-reviewer also asked for a source for "1080Lines first appears in O2" and for an
-acknowledgement that volunteer labels are shaped by ML-based routing
-(Zevin et al. 2017). This script produces the evidence for those statements.
+One reading of the label-conditional under-coverage of Mondrian CP under
+detector/run shift is "within-class covariate shift, not a change in the label
+prior". A class-prior control rules out label-prior shift only, and does not
+separate covariate shift from (i) detector-dependent label noise, (ii)
+volunteer behaviour drift, (iii) selection by the agreement filter, or (iv)
+score-column problems. It also checks the statement "1080Lines first appears
+in O2" and how far volunteer labels are shaped by ML-based routing (Zevin et
+al. 2017). This script produces the evidence for those statements.
 It introduces no new conformal method: every coverage number is the Table 1
 computation (cp_shift.py --truth agree, alpha 0.1, A(x,y) = 1 - f_y(x)) re-run
 on restricted calibration / test sets, using cp_shift's own functions.

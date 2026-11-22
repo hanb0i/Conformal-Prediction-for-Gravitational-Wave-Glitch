@@ -6,7 +6,7 @@ transfer_curve.py compares two uses of n labelled target-domain glitches:
   augmented     all source points PLUS the n target points, UNWEIGHTED
   target_only   the n target points alone
 
-A reviewer pointed out that unweighted pooling is an easy opponent: the
+Unweighted pooling is an easy opponent: the
 calibration set is a source/target mixture while the test point comes from the
 target, so the pooled Mondrian quantile is calibrated to the wrong
 distribution by construction. The principled way to "use both" is to reweight
@@ -94,10 +94,10 @@ results/transfer_curve_agree*.csv to 1e-12 when the arguments match the ones
 that produced it, which proves the test sets and the target draws are the
 same as transfer_curve.py's.
 
-Round 2: the cleaned sample (agent C6)
---------------------------------------
+The cleaned sample (C6)
+-----------------------
 Additive changes; with --exclude-phys none, --prefix rev_E3c_ and the default
---data every round-1 number is reproduced unchanged.
+--data every E3c number is reproduced unchanged.
   --data data/analysis_clean.pkl   the cleaned table (clean_sample.py). The
                    expected agreement-subset count follows the table's file
                    name (166,768 for analysis.pkl, 150,661 for
@@ -106,18 +106,18 @@ Additive changes; with --exclude-phys none, --prefix rev_E3c_ and the default
   --exclude-phys   physical columns left out of the domain classifier. The
                    DEFAULT IS NOW q_value: it carries a 1e20 missing-value
                    code that differs between detectors, so it can separate
-                   them trivially. `none` keeps all seven (round 1).
-  --prefix         output file prefix (round 1 rev_E3c_, round 2 rev_C6_).
+                   them trivially. `none` keeps all seven (as in the E3c run).
+  --prefix         output file prefix (E3c run rev_E3c_, C6 run rev_C6_).
                    Existing files are never overwritten without --overwrite.
   --ref-csv        the transfer_curve.py --truth agree CSV for the same data
-                   and axis. Defaults to round 1's file only for the default
+                   and axis. Defaults to the E3c run's file only for the default
                    --data; for any other table it must be given, or the split
                    check is recorded as "missing". The check now also covers
                    transfer_curve.py's additive columns (marginal_all,
                    marginal_inf, set_size_inf, worst_dev_all/_inf,
                    n_below_5pp_all/_inf, and with --extended set_size_cert /
                    set_size_uncert) when they are present.
-New per-run columns (the round-1 columns are unchanged):
+New per-run columns (the E3c columns are unchanged):
   set_size_cert    labels in x's set whose class has a finite threshold at x
                    (= set_size_refuse0, "nothing served" counted as empty)
   set_size_uncert  labels in x's set only through an infinite threshold;
@@ -144,7 +144,7 @@ marked -- the paper's Table 1 rule, recomputed on whatever --data is given.
                                 WA - TO differences
   <prefix>headline_all.csv      the headline worst class of every axis
   figs_rev/C6_weighted_augmentation_{I,R}.{png,pdf} and _h1l1_I
-Verdict rule (fixed before the round-2 numbers were looked at). Comparisons
+Verdict rule (fixed before the C6 numbers were looked at). Comparisons
 are always within ONE convention, (I) with (I) and (R) with (R), and always
 paired by seed on the same test half:
   coverage metrics (marginal; worst class on the >= --min-support test-point
@@ -185,8 +185,8 @@ from cp_shift import (CLASSES_22, MEASURES, mondrian_quantiles, coverage,
 from weighted_cp import (PHYS, build_design, make_clf, domain_weights, ess)
 from sklearn.model_selection import StratifiedKFold
 
-# Copied from transfer_curve.py (not imported: that file is being edited by
-# another agent, and the grid must not move under this script).
+# Copied from transfer_curve.py (not imported, so the grid cannot move
+# under this script).
 GRID = [0, 25, 50, 100, 200, 400, 800, 1600, 3200, 6400, 12800, 25600, 51200]
 
 AXES = {
@@ -205,13 +205,13 @@ REF_CSV = {
 }
 AGREE_N = 166_768
 # Expected agreement-subset size and per-detector counts, keyed by the file
-# name of --data (round 2: the cleaned table from clean_sample.py).
+# name of --data (analysis_clean.pkl: the cleaned table from clean_sample.py).
 AGREE_EXPECT = {
     "analysis.pkl": (166_768, {"H1": 93_122, "L1": 73_646}),
     "analysis_clean.pkl": (150_661, {"H1": 81_152, "L1": 69_509}),
 }
 METHODS = ["augmented", "target_only", "weighted_aug"]
-# Classes the revised paper always reports, per axis, besides the headline
+# Classes the paper always reports, per axis, besides the headline
 # worst class that is determined afresh on the data given.
 NAMED = {"h1_l1": ["Blip", "Power_Line"], "l1_h1": ["Whistle"],
          "o3a_o3b": ["Low_Frequency_Lines"], "o1_o2": ["Low_Frequency_Burst"]}
@@ -263,7 +263,7 @@ def load_agreement(data, ds_labels, min_votes, min_frac, expect=None):
     df["truth"] = df.vol_label
     print(f"agreement subset: {len(df):,} rows   by detector: "
           + ", ".join(f"{k} {v:,}" for k, v in df.groupby("ifo").size().items()))
-    # The expected count depends on which table was loaded (round 2 adds the
+    # The expected count depends on which table was loaded (uncleaned or
     # cleaned table); `expect` is (total, {ifo: count}) or (total, None).
     if min_votes == 5 and min_frac == 0.8:
         if expect is None:
@@ -406,7 +406,7 @@ def evaluate(cal_s, cal_y, cal_w, test_s, test_y, test_w, alpha, measure,
     Weighted Mondrian CP, every convention at once. Unit weights give the
     unweighted Mondrian construction exactly (checked by the caller).
 
-    `hset` (boolean over CLASSES_22, round 2) is the axis's fixed
+    `hset` (boolean over CLASSES_22) is the axis's fixed
     headline-eligible class set; the worstH_* columns are the worst class and
     the count of classes > 5pp low over it, under (I) and (R).
 
@@ -501,7 +501,7 @@ def evaluate(cal_s, cal_y, cal_w, test_s, test_y, test_w, alpha, measure,
                                else np.nan),
         "cal_ess": ess(cal_w),
         "max_cal_weight": float(cal_w.max()) if len(cal_w) else np.nan,
-        # ---- round 2 (additive)
+        # ---- C6 additions (additive)
         # certified labels: finite threshold at x (never NaN, empty set = 0);
         # uncertified labels: in x's set only because the threshold is +inf.
         "set_size_cert": size_refuse.mean(),
@@ -569,7 +569,7 @@ def check_against_reference(res, ref_path):
     mine = res[res.method.isin(["augmented", "target_only"])].rename(
         columns={"method": "strategy", "marg_served": "marginal",
                  "set_size_refuse": "set_size",
-                 # round 2: transfer_curve.py's additive columns
+                 # transfer_curve.py's additive columns
                  "marg_miss": "marginal_all", "marg_inf": "marginal_inf",
                  "worst_dev_miss": "worst_dev_all",
                  "n_below_5pp_miss": "n_below_5pp_all"})
@@ -586,7 +586,7 @@ def check_against_reference(res, ref_path):
     extra = [c for c in ("marginal_all", "marginal_inf", "set_size_inf",
                          "worst_dev_all", "worst_dev_inf", "n_below_5pp_all",
                          "n_below_5pp_inf",
-                         # transfer_curve.py --extended (round 2)
+                         # transfer_curve.py --extended
                          "set_size_cert", "set_size_uncert")
              if c in ref.columns]
     if extra:
@@ -631,7 +631,7 @@ PAIRED = ["marg_served", "marg_miss", "marg_inf", "unservable_frac",
           "set_size_refuse", "set_size_inf", "worst_dev_common",
           "worst_dev_inf", "n_below_5pp_inf", "n_below_5pp_common",
           "set_size_refuse0"]
-# round 2 (additive; present only in runs that computed them)
+# C6 additions (additive; present only in runs that computed them)
 PAIRED2 = ["worst_dev_miss", "n_below_5pp_miss", "worstH_inf", "worstH_miss",
            "nbH_inf", "nbH_miss", "set_size_cert", "set_size_uncert"]
 
@@ -671,7 +671,7 @@ def paired(res):
                 # rows, not non-NaN differences)
                 row[f"n_valid_{m}"] = int(np.sum(~np.isnan(d)))
                 if m in PAIRED2:
-                    # round 2: seeds where the comparator is strictly better
+                    # C6 addition: seeds where the comparator is strictly better
                     worse = d > 0 if m in lower_better else d < 0
                     row[f"comp_better_{m}"] = int(np.sum(worse & ~np.isnan(d)))
             out.append(row)
@@ -890,7 +890,7 @@ def run(args):
                     "n_below_5pp_common": np.nan, "common_classes": "",
                     "phys_excluded": args.exclude_phys})
         rows.append(out)
-        # round 2: per-class rows for the anchor too (named classes need it)
+        # C6 addition: per-class rows for the anchor too (named classes need it)
         for k, c in enumerate(CLASSES_22):
             perrows.append({
                 "axis": args.axis_pair, "method": "target_full_pool",
@@ -1116,7 +1116,7 @@ def _figure(have, alpha, stem, plt):
     plt.close(fig)
 
 
-# ------------------------------------------------------------- round 2 report
+# ------------------------------------------------------------- --report
 
 # Per convention: which run column is the marginal, the worst class on the
 # >= min-support test-point set, the worst class on the headline-eligible set,
@@ -1513,12 +1513,12 @@ def main():
                     help="draw figs_rev/E3c_weighted_augmentation{,_h1l1}"
                          ".{png,pdf} from the untagged summary CSVs on disk "
                          "and exit")
-    # ---- round 2
+    # ---- C6 options
     ap.add_argument("--prefix", default="rev_E3c_",
-                    help="output file prefix (round 2: rev_C6_)")
+                    help="output file prefix (cleaned table: rev_C6_)")
     ap.add_argument("--exclude-phys", default="q_value",
                     help="comma-separated physical columns left out of the "
-                         "domain classifier; 'none' keeps all seven (round 1)")
+                         "domain classifier; 'none' keeps all seven (as in the E3c run)")
     ap.add_argument("--expect-rows", type=int, default=None,
                     help="expected agreement-subset size; default follows the "
                          "file name of --data (AGREE_EXPECT)")

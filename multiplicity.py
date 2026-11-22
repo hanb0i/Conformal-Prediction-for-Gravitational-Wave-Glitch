@@ -25,10 +25,10 @@ procedure and reports, per axis:
 
 Families
   paper   n_cal >= 500 AND n_test >= 500, finite quantile, class not in
-          --drop. Default --drop is the set the submitted paper excluded,
-          {Koi_Fish, Extremely_Loud, 1080Lines}: the rule of the submitted
-          paper and of the first-round run (results/rev_E5_multiplicity_*).
-          The revised paper's headline rule excludes Koi_Fish only; run it
+          --drop. Default --drop is the three label-scheme classes
+          {Koi_Fish, Extremely_Loud, 1080Lines}: the rule of the
+          uncleaned-table run (results/rev_E5_multiplicity_*).
+          The paper's headline rule excludes Koi_Fish only; run it
           with --drop Koi_Fish. The two rules can give different m.
   broad   n_test >= 30 and finite quantile, NO class excluded -- the display
           rule of Fig. 1. A larger, more conservative family.
@@ -52,7 +52,7 @@ Unattainable thresholds. Per-class coverage of a class WITH a finite
 threshold is the same under every convention. Classes without one (n_k < 9
 at alpha = 0.1) are never in the paper family (n_cal >= 500). They are kept
 out of every inferential family -- under convention (I) (infinite threshold,
-the primary convention of the revised paper) their coverage is 1 by
+the paper's primary convention) their coverage is 1 by
 construction, under (R) it is 0 by construction, and in the row bootstrap
 (n_k fixed) it has zero variance -- but every one with n_test >= the broad
 support cut is written to the per-class file with coverage_I = 1 and
@@ -69,12 +69,12 @@ data/analysis_clean.pkl); pass --expect-rows 0 to disable.
 Usage:
     python multiplicity.py --bootstrap 10000 --seed 0
     python multiplicity.py --bootstrap 5000 --cluster --tag cluster
-    # revised paper (clean sample, headline family excludes Koi_Fish only)
+    # clean sample, headline family (excludes Koi_Fish only)
     python multiplicity.py --data data/analysis_clean.pkl --bootstrap 20000 \\
         --drop Koi_Fish --prefix rev_C2_multiplicity --table1-dir "" \\
         --compare-to results/rev_E5_multiplicity_perclass.csv \\
         --fig figs_rev/C2_multiplicity.png
-    # same, submitted-paper family (all three label-scheme classes excluded)
+    # same, three-class family (all three label-scheme classes excluded)
     python multiplicity.py --data data/analysis_clean.pkl --bootstrap 20000 \\
         --prefix rev_C2_multiplicity --tag drop3 --table1-dir "" \\
         --compare-to results/rev_E5_multiplicity_perclass.csv \\
@@ -98,16 +98,16 @@ from cp_shift import CLASSES_22, bootstrap_ci, nonconformity, run_split
 # --min-frac 0.8) of each known analysis table, by file name. Used as the
 # default of --expect-rows.
 EXPECT_ROWS = {
-    "analysis.pkl": 166_768,          # submitted paper
-    "analysis_clean.pkl": 150_661,    # revised paper (clean_sample.py)
+    "analysis.pkl": 166_768,          # uncleaned table (build_dataset.py)
+    "analysis_clean.pkl": 150_661,    # cleaned table (clean_sample.py)
 }
 EXPECT_IFO = {
     "analysis.pkl": {"H1": 93_122, "L1": 73_646},
     "analysis_clean.pkl": {"H1": 81_152, "L1": 69_509},
 }
 
-# The classes the submitted paper excluded from its headline rule (the
-# first-round default of --drop).
+# The three label-scheme classes excluded by the uncleaned-table rule (the
+# default of --drop).
 DROPPED = ("Koi_Fish", "Extremely_Loud", "1080Lines")
 
 # key, label, column, calibration value, test value -- cp_shift.py's four
@@ -406,8 +406,8 @@ def main():
     ap.add_argument("--fig", default="figs_rev/E5_multiplicity.png")
     ap.add_argument("--drop", default=",".join(DROPPED),
                     help="comma-separated classes excluded from the paper "
-                         "family (default: the classes the submitted "
-                         "paper excluded)")
+                         "family (default: the three label-scheme classes "
+                         "Koi_Fish, Extremely_Loud, 1080Lines)")
     args = ap.parse_args()
 
     drop = tuple(c.strip() for c in args.drop.split(",") if c.strip())

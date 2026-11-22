@@ -1,8 +1,8 @@
 """
 Is the O3a -> O3b `Low_Frequency_Lines` failure an artifact of the O3 scores?
 
-ML4PS review XpHa, weakness 4: the paper's Limitations say the deposited O3
-score columns are inconsistent with the classifier-confidence field, yet the
+The deposited O3 score columns are inconsistent with the classifier-confidence
+field (the paper's Limitations say so), yet the
 paper's O3a -> O3b `Low_Frequency_Lines` result (Table 1) comes from O3. This
 script asks whether that number measures data shift or a change of score
 function.
@@ -60,9 +60,9 @@ bootstrap seed for each configuration follows cp_shift.py's rule, so the full
 O3a -> O3b and O1 -> O2 rows reproduce Table 1 exactly.
 
 Outputs: results/<prefix>_*.csv, figs_rev/<fig-prefix>_*.png and .pdf
-(defaults rev_E2 / E2, the first round).
+(defaults rev_E2 / E2, the uncleaned-table run).
 
-Clean-sample rerun (revision round 2):
+Clean-sample rerun:
 
   * --data data/analysis_clean.pkl (clean_sample.py: Gravity Spy CNN training
     glitches and re-uploads removed). The expected agreement-subset size now
@@ -86,7 +86,7 @@ Clean-sample rerun (revision round 2):
     days at the 2019-11-08 scattered-light surge.
   * The physics-only density-ratio models of section 6 exclude q_value (it
     carries a 1e20 missing-value code). --reweight-q-value restores the
-    first-round feature sets.
+    earlier feature sets that include it.
   * Each configuration also names its headline worst class: the lowest
     coverage class with >= 500 calibration and >= 500 test points, excluding
     Koi_Fish.
@@ -140,8 +140,8 @@ PHYS = ["duration", "peak_frequency", "central_freq", "bandwidth",
 # calibrated strain amplitude, so a pipeline/calibration change between runs
 # could move it without any change in the glitch population; the reduced sets
 # check that the conclusion does not hinge on it. q_value is excluded from
-# every density-ratio model (revision decision);
-# --reweight-q-value restores the first-round sets "all7" / "no_amplitude".
+# every density-ratio model;
+# --reweight-q-value restores the earlier sets "all7" / "no_amplitude".
 PHYS_NOQ = [c for c in PHYS if c != "q_value"]
 PHYS_SETS = {
     "all6_no_q": PHYS_NOQ,
@@ -154,7 +154,7 @@ PHYS_SETS = {
     "shape5+day_sl_share": ["duration", "peak_frequency", "central_freq",
                             "bandwidth", "snr", "day_sl_share"],
 }
-# First-round sets (with q_value), used only with --reweight-q-value.
+# Earlier sets (with q_value), used only with --reweight-q-value.
 PHYS_SETS_FIRST_ROUND = {
     "all7": PHYS,
     "no_amplitude": [c for c in PHYS if c != "amplitude"],
@@ -1046,7 +1046,7 @@ def evaluate(cal, test, args, key, meta):
         # (R)
         "marginal_R": sm["R"]["marginal"],
         "marginal_R_ci_lo": ci2(mci, "R", 0), "marginal_R_ci_hi": ci2(mci, "R", 1),
-        # (S), reference only; `marginal` / `marginal_all` keep the first-round
+        # (S), reference only; `marginal` / `marginal_all` keep the earlier
         # column names (S and R respectively)
         "marginal": res["marginal"], "marginal_ci_lo": ci2(mci, "S", 0),
         "marginal_ci_hi": ci2(mci, "S", 1), "marginal_all": res["marginal_all"],
@@ -1374,8 +1374,8 @@ def crossfit_odds(Xa, Xb, seed, cv=5):
     """
     Density ratio p_b(x)/p_a(x) for the O3a rows from a cross-fitted, SHUFFLED
     boosted-tree domain classifier. Minimal copy of weighted_cp.domain_weights
-    (same clipping and prior correction), duplicated here because that file is
-    being edited concurrently by another agent.
+    (same clipping and prior correction), duplicated here so that later edits to
+    that file cannot change it.
     """
     X = np.vstack([Xa, Xb])
     y = np.r_[np.zeros(len(Xa)), np.ones(len(Xb))]
@@ -1604,7 +1604,7 @@ def main():
                          "stable glitches are left out of the change-point "
                          "search")
     ap.add_argument("--reweight-q-value", action="store_true",
-                    help="section 6: use the first-round feature sets that "
+                    help="section 6: use the earlier feature sets that "
                          "include q_value")
     ap.add_argument("--alpha", type=float, default=0.1)
     ap.add_argument("--bootstrap", type=int, default=500,

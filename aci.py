@@ -4,8 +4,8 @@ under detector and observing-run shift.
 
 Why this exists
 ---------------
-A reviewer asked for adaptive conformal inference (Gibbs & Candes, NeurIPS
-2021) as the natural comparison for run-to-run drift. ACI does not try to fix
+Adaptive conformal inference (Gibbs & Candes, NeurIPS 2021) is the natural
+comparison for run-to-run drift. ACI does not try to fix
 the calibration set. It streams the target data, observes after each
 prediction whether the true label was in the set, and moves the working
 miscoverage level
@@ -54,7 +54,7 @@ give identical thresholds. Edge cases follow the ACI paper and are counted:
 ACI cannot use cp_shift's "unservable" (NaN) convention: its update needs an
 err_t at every step, and the ACI analysis requires a full set at a <= 0. So
 every ACI prediction set here is on convention (I) (an infinite threshold
-includes the class in every set), which is also the revised paper's primary
+includes the class in every set), which is also the paper's primary
 convention for the static methods. Every method, static or ACI, is reported
 the same way:
 
@@ -185,8 +185,8 @@ AXIS_LABEL = {"h1_to_l1": "H1→L1", "l1_to_h1": "L1→H1",
               "o3a_to_o3b": "O3a→O3b", "o1_to_o2": "O1→O2"}
 
 # Classes whose cumulative coverage is tracked arrival by arrival: the
-# always-reported classes of each axis (the submitted paper's Table 1 worst
-# class, Blip on H1->L1) and 1080Lines on O1->O2 (class emergence). The
+# always-reported classes of each axis (the Table 1 worst class on the
+# uncleaned table, Blip on H1->L1) and 1080Lines on O1->O2 (class emergence). The
 # headline worst class of the static source on the data actually loaded
 # (>= --min-test source calibration and test points, excluding
 # --exclude) is added at run time, so it is never assumed.

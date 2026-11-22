@@ -3,11 +3,11 @@ Unattainable Mondrian thresholds: three conventions, reported side by side.
 
 When a class k has too few calibration points for the requested level --
 ceil((n_k+1)(1-alpha)) > n_k, which at alpha = 0.1 means n_k < 9 -- split
-conformal prediction has no finite threshold for it. The submitted paper used
-two different answers to "what then?" (Sec. 2.1 counts those target points as
-misses; Table 1 drops them; Sec. 4 gives them an infinite threshold), and the
-reviewers asked for one convention, used consistently. This script computes
-all three on exactly the splits behind paper Table 1:
+conformal prediction has no finite threshold for it. There are several
+answers to "what then?" (count those target points as misses, drop them from
+the denominator, or give the class an infinite threshold), and a comparison
+should use one of them consistently. This script computes all three on
+exactly the splits behind paper Table 1:
 
   (R) refuse    class k has no threshold, so it never enters a prediction set
                 (operationally q_k = -inf). Points whose TRUE class is k are
@@ -49,7 +49,7 @@ conventions, the other paper numbers that depend on unattainable thresholds:
 
   * weighted_cp.py's unweighted and oracle_target baselines (plurality-label
     sample, the sample weighted_cp.py uses) at the alphas behind the
-    submitted paper's efficiency comparison, and the oracle frontier;
+    uncleaned-table efficiency comparison, and the oracle frontier;
   * weighted_cp.py's label-free weighted estimator for the configurations the
     paper quotes (scores/gbm and both/gbm H1->L1, both/gbm L1->H1), with the
     domain weights recomputed by weighted_cp.domain_weights itself;
@@ -59,12 +59,12 @@ Each re-evaluation first reproduces the number already on disk and stops if it
 cannot. Nothing here edits any existing result file; outputs are
 results/rev_E1_*.csv and figs_rev/E1_*.png/.pdf.
 
-Cleaned sample (revision round 2). With --data data/analysis_clean.pkl
+Cleaned sample. With --data data/analysis_clean.pkl
 (clean_sample.py: classifier-training glitches and re-uploads removed) the
 agreement subset must be 150,661 rows (H1 81,152, L1 69,509); the expected
 count follows --data (see KNOWN_COUNTS, or pass --expect-rows) and the script
 stops on a mismatch. The paper-reproduction check and the audits only make
-sense on the submitted sample (data/analysis.pkl): on any other --data the
+sense on the uncleaned sample (data/analysis.pkl): on any other --data the
 check runs only against a directory given with --check-dir (e.g. the output
 of cp_shift.py --data <same> --truth agree --tag <t>), and the audits are
 skipped. Additional outputs, written for every --data:
@@ -83,7 +83,7 @@ skipped. Additional outputs, written for every --data:
   rev_<tag>_null_summary.csv         distribution summaries of both nulls
   rev_<tag>_null_vs_axes.csv         each axis's worst class against the null
   rev_<tag>_vs_first_round.csv       every Table-1 quantity against
-                                     rev_<--first-round-tag>_*.csv
+                                     rev_<--compare-tag>_*.csv
 
 Usage:
     python3 conventions.py --bootstrap 500 --seed 0
@@ -127,15 +127,16 @@ CONFIGS = [
 # Paper Table 1, for the reproduction check (results/summary_agree_ci.csv).
 PAPER_TAG = "agree_ci"
 
-# Expected agreement-subset size per --data file (total, per detector). The
-# submitted paper used analysis.pkl; the revision uses analysis_clean.pkl.
+# Expected agreement-subset size per --data file (total, per detector).
+# data/analysis.pkl is the uncleaned table; data/analysis_clean.pkl is the
+# cleaned one.
 SUBMITTED_DATA = "analysis.pkl"
 KNOWN_COUNTS = {
     "analysis.pkl": (166_768, {"H1": 93_122, "L1": 73_646}),
     "analysis_clean.pkl": (150_661, {"H1": 81_152, "L1": 69_509}),
 }
 
-# Classes reported on every axis regardless of rank (revision plan).
+# Classes reported on every axis regardless of rank.
 NAMED_CLASSES = {
     "detector_h1_to_l1": ["Blip", "Power_Line"],
     "detector_l1_to_h1": ["Whistle"],
@@ -610,7 +611,7 @@ def check_against_paper(args, long, pc):
     """
     Stop unless alpha = 0.1 reproduces <check_dir>/*_<check_tag>.csv exactly.
 
-    On the submitted sample the default target is results/*_agree_ci.csv
+    On the uncleaned sample the default target is results/*_agree_ci.csv
     (paper Table 1). On any other --data there is no default: pass --check-dir
     (and --check-tag) pointing at cp_shift.py --truth agree output for the
     same --data, seed and bootstrap count.
@@ -697,7 +698,7 @@ def candidate_table1(long, alpha=0.1):
             "worst_n_cal": s.worst_n_cal, "worst_n_test": s.worst_n_test,
             "worst_n_eligible": s.worst_n_eligible,
             "alpha": alpha,
-            # added in revision round 2 (clean sample); columns above unchanged
+            # added with the clean-sample outputs; columns above unchanged
             "n_unservable_points": int(s.n_unservable),
             "unservable_classes_with_test": s.unservable_classes_with_test_list,
             "unservable_classes_all": s.unservable_classes,
@@ -714,7 +715,7 @@ def candidate_table1(long, alpha=0.1):
     return pd.DataFrame(rows)
 
 
-# ------------------------------------------------- revision round 2 outputs
+# ------------------------------------------------------ clean-sample outputs
 
 def fmt_ci(v, lo, hi, d=3):
     if pd.isna(v):
@@ -1066,16 +1067,16 @@ def null_vs_axes(long, fig1, nd, ns):
 
 
 def compare_first_round(long, pc, args, pre):
-    """Every Table-1 quantity on the clean sample against the first round."""
+    """Every Table-1 quantity on this --data against the --compare-tag run."""
     if args.first_round_tag == args.tag:
-        print("(first-round tag equals --tag; comparison skipped)")
+        print("(--compare-tag equals --tag; comparison skipped)")
         return None
     old_p = os.path.join(args.first_round_dir, f"rev_{args.first_round_tag}_"
                                                "conventions.csv")
     oldpc_p = os.path.join(args.first_round_dir, f"rev_{args.first_round_tag}_"
                                                  "perclass.csv")
     if not (os.path.exists(old_p) and os.path.exists(oldpc_p)):
-        print(f"(no {old_p}; first-round comparison skipped)")
+        print(f"(no {old_p}; comparison with earlier outputs skipped)")
         return None
     old, oldpc = pd.read_csv(old_p), pd.read_csv(oldpc_p)
     qty = ["n_cal", "n_test", "marginal", "marginal_ci_lo", "marginal_ci_hi",
@@ -1395,8 +1396,8 @@ def match_efficiency(wt, base):
     convention, same source/target) is read at the grid alpha whose realised
     marginal is closest to the weighted one ('closest'), and at the alpha
     with the smallest set size among those whose marginal is at least the
-    weighted one ('dominating'). 'paper' is the pairing the submitted paper
-    used: the weighted estimator as coded against the oracle at alpha 0.087
+    weighted one ('dominating'). 'paper' is the pairing of the uncleaned-table
+    comparison: the weighted estimator as coded against the oracle at alpha 0.087
     under the cp_shift read-out (sets of convention R, served-only marginal).
     """
     rows = []
@@ -1447,7 +1448,7 @@ def match_efficiency(wt, base):
 
 # ------------------------------------------------------------------- audit: C
 # transfer_curve.py, agreement subset. The sampling loop is copied from
-# transfer_curve.py:126-152 (owned by another agent; not imported because
+# transfer_curve.py:126-152 (not imported because
 # main() is monolithic). GRID copied from transfer_curve.py:42.
 
 TC_GRID = [0, 25, 50, 100, 200, 400, 800, 1600, 3200, 6400, 12800, 25600,
@@ -1567,13 +1568,13 @@ def audit_transfer(args, df, seeds=5):
 
 def transfer_summary(agg):
     """
-    The submitted paper's Sec. 5 claims, re-read under each convention, from
-    the seed-averaged curve (means over 5 seeds, as the first round used):
+    The transfer-curve claims, re-read under each convention, from the
+    seed-averaged curve (means over 5 seeds, as in the uncleaned-table run):
       best_aug          highest augmented marginal over the grid
       overtake_n        first n at which target_only's marginal exceeds it
       n100_*            target_only at n = 100 vs augmented at n = 25,600
       n_star            first n with target_only marginal >= 1 - alpha AND
-                        unservable < 1% (the first-round definition)
+                        unservable < 1% (the earlier definition)
     """
     rows = []
     for (tag, conv), g in agg.groupby(["tag", "convention"]):
@@ -1787,7 +1788,7 @@ def main():
                     help="directory holding cp_shift.py --truth agree output "
                          "(summary_<check-tag>.csv, <config>_<check-tag>.csv) "
                          "to reproduce at alpha 0.1; default 'results' on the "
-                         "submitted sample, none otherwise")
+                         "uncleaned sample, none otherwise")
     ap.add_argument("--check-tag", default=PAPER_TAG)
     ap.add_argument("--null-seeds", type=int, default=40,
                     help="pooled random splits for the exchangeable null of "
@@ -1798,9 +1799,11 @@ def main():
     ap.add_argument("--axis-null-seeds", type=int, default=200,
                     help="random re-splits per axis for the supplementary "
                          "axis-matched null (0 skips it)")
-    ap.add_argument("--first-round-tag", default="E1",
-                    help="tag of the first-round outputs to compare against")
-    ap.add_argument("--first-round-dir", default="results")
+    ap.add_argument("--compare-tag", "--first-round-tag",
+                    dest="first_round_tag", metavar="TAG", default="E1",
+                    help="tag of the earlier outputs to compare against")
+    ap.add_argument("--compare-dir", "--first-round-dir",
+                    dest="first_round_dir", metavar="DIR", default="results")
     args = ap.parse_args()
     args.worst_exclude = [c.strip() for c in args.worst_exclude.split(",")
                           if c.strip()]
@@ -1808,8 +1811,8 @@ def main():
     if args.check_dir is None and submitted:
         args.check_dir = args.results
     if not submitted and not args.skip_audit:
-        print(f"--data {args.data} is not the submitted sample: the audits "
-              "reproduce submitted-sample files, so they are skipped")
+        print(f"--data {args.data} is not the uncleaned sample: the audits "
+              "reproduce files computed on it, so they are skipped")
         args.skip_audit = True
     print(f"seed {args.seed}  alphas {args.alphas}  bootstrap "
           f"{args.bootstrap} (mode both)  worst-class rule: >= "
@@ -1951,7 +1954,7 @@ def main():
             eff.to_csv(pre + "audit_efficiency.csv", index=False)
             print("\nWeighted vs oracle at matched coverage, per convention:")
             print(eff.round(4).to_string(index=False))
-    # The submitted paper's frontier comparison (its Sec. 4), checked for
+    # The uncleaned-table frontier comparison, checked for
     # every H1->L1 configuration already on disk. Their as-coded numbers
     # are convention (I) exactly when every class has a source calibration
     # point (weighted_cp.py:264-265 is then never taken); checked here.

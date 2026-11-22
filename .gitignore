@@ -281,9 +281,9 @@ scratch_*.py
 explore_*.py
 probe_*.py
 
-# One-off verification and manuscript-tooling scripts from the 2026 revision.
-# They hard-code first-round expectations or check the (ignored) bibliography,
-# so they are not part of the reproduction path.
+# One-off verification and manuscript-tooling scripts. They hard-code expected
+# values from earlier outputs or check the (ignored) bibliography, so they are
+# not part of the reproduction path.
 rev_C3V_check.py
 rev_R1_bibcheck.py
 rev_R1_taxonomy_counts.py

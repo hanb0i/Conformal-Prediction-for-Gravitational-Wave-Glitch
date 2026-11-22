@@ -32,14 +32,14 @@ reproduce them.
 | `selection.py` | Asks whether annotation *selection* — which glitches volunteers labelled — confounds the comparison, via a filter-strength sweep and inverse-propensity reweighting |
 | `label_model.py` | A Dawid–Skene label model over the raw volunteer votes, with per-annotator confusion matrices and workflow-conditioned label menus |
 | `diagnostics.py` | Whether the size of a coverage change can be anticipated without target-domain labels |
-| `run_all.sh` | The full pipeline in order: the first-round stages (1–15), the revision stages on the cleaned table (16–27) and the verification checks (28–33) |
+| `run_all.sh` | The full pipeline in order: the uncleaned-table stages (1–15), the cleaned-table stages (16–27) and the verification checks (28–33) |
 
 `cp_shift_original.py` is kept unmodified for diffing against the current
 implementation.
 
-### Revision analyses
+### Cleaned-table analyses
 
-Added for the revision. Each reads the cleaned table through `--data` (below)
+Each reads the cleaned table through `--data` (below)
 and writes `results/<prefix>_*.csv`, plus figures under `figs_rev/`.
 
 | script | what it computes | main outputs |
@@ -114,8 +114,8 @@ to one cleaning step at a time.
 Dawid–Skene labels from the raw votes, calls it `--analysis`;
 `rev_E3a_report.py` reads only the CSVs of the `weighted_cp.py` grid, and
 `check_C4_seedhalf.py` only those of stage 20). The
-default is `data/analysis.pkl` (the first-round table; `baselines.py` and the
-`check_*.py` scripts default to the cleaned one), so the revision runs pass
+default is `data/analysis.pkl` (the uncleaned table; `baselines.py` and the
+`check_*.py` scripts default to the cleaned one), so the cleaned-table runs pass
 `--data data/analysis_clean.pkl` explicitly. The Dawid–Skene labels in `data/ds_labels.pkl` are joined by
 `gravityspy_id`, so the same file serves both tables. Scripts that rebuild the agreement subset check its row count
 against the value expected for the table named by `--data` and stop on a
@@ -152,14 +152,14 @@ python3 cp_shift.py --truth vol --min-votes 5 --min-frac 0.8 --seed 0
 python3 transfer_curve.py --min-votes 5 --min-frac 0.8 --seeds 5
 ```
 
-The order matters for the revision stages:
+The order matters for the cleaned-table stages:
 
 1. **Fetch and build** (stages 1–2): the Zenodo releases and `data/analysis.pkl`.
-2. **First round** (stages 3–15) on `data/analysis.pkl`. Stage 12 writes
+2. **Uncleaned-table analyses** (stages 3–15) on `data/analysis.pkl`. Stage 12 writes
    `results/*_agree_ci.csv`, which `training_overlap.py` checks itself against.
 3. **Training set and cleaning** (stage 16): fetch the training metadata, run
    `training_overlap.py`, then `clean_sample.py`.
-4. **Revision analyses** (stages 17–27), all on `data/analysis_clean.pkl`:
+4. **Cleaned-table analyses** (stages 17–27), all on `data/analysis_clean.pkl`:
    `conventions.py`, `multiplicity.py`, `o3_validity.py` then
    `rev_E2V_verify.py` (which reads its day table), `transfer_curve.py` with
    `target_first`, the `weighted_cp.py` grid then `rev_E3a_report.py`,
@@ -174,7 +174,8 @@ The order matters for the revision stages:
    `check_C5a_uncertified.py` stage 21's.
 
 Every script takes `--help`. Results are written to `results/` as CSV, figures
-to the working directory (first round) or `figs_rev/` (revision).
+to the working directory (uncleaned-table stages) or `figs_rev/` (cleaned-table
+stages).
 
 ## Conventions the code enforces
 
@@ -211,7 +212,7 @@ Deliberate choices, worth knowing before reading any output:
   prediction into an extrapolation across runs rather than an out-of-sample
   one. `--no-cv-shuffle` reproduces that behaviour for comparison; it is not
   the default.
-- **`q_value` is left out of the revision's density-ratio and propensity
+- **`q_value` is left out of the cleaned-table density-ratio and propensity
   models.** It carries a missing-value sentinel (1e20) that a domain
   classifier can exploit; `--exclude-phys` controls it.
 - **Nothing is dropped silently.** Row counts are audited at every stage and

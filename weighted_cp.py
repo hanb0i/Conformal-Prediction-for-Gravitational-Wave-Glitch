@@ -32,14 +32,14 @@ once per class.
 Usage:
     python weighted_cp.py --min-votes 5 --min-frac 0.8
 
-Revision additions (ML4PS reviews XpHa, Hrqi)
----------------------------------------------
+Additional options
+------------------
 All opt-in. With none of the flags below, the script, its output files and
 every function other scripts import behave exactly as before.
 
   --truth {vol,agree}   vol (default) is the volunteer plurality with the vote
                         filters and no Dawid-Skene join: the label set behind
-                        every weighted-CP number in the submitted paper.
+                        the historical weighted-CP numbers.
                         agree is the agreement subset of cp_shift.py --truth
                         agree, loaded by the same filter sequence, so its
                         unweighted rows reproduce Table 1.
@@ -56,8 +56,8 @@ every function other scripts import behave exactly as before.
                         'both' evaluates the same fitted weights under each.
                         If the flag is not given, the old per-method
                         behaviour is kept, and it does not follow one rule
-                        (line numbers are for weighted_cp.py at commit
-                        1d97cc9 and cp_shift.py as committed):
+                        (line numbers refer to the original
+                        weighted_cp.py and cp_shift.py):
                           unweighted, oracle_target: REFUSE. q[k] stays NaN
                             (cp_shift.py:108-112); coverage() skips the class
                             (cp_shift.py:135-136); `marginal` drops those
@@ -93,8 +93,8 @@ every function other scripts import behave exactly as before.
         --features scores --clf gbm --unattainable both \\
         --out-prefix rev_E3a_run --tag o1o2_scores_gbm
 
-Clean-sample round (C5a; additive, only on the --unattainable path)
-------------------------------------------------------------------
+Clean-sample run (C5a; additive, only on the --unattainable path)
+----------------------------------------------------------------
   --expect-rows N       stop unless the filtered sample has N rows (150661
                         for --truth agree --data data/analysis_clean.pkl).
   --headline-min-n 500  the headline worst-class set: classes with >= 500
@@ -107,7 +107,7 @@ Clean-sample round (C5a; additive, only on the --unattainable path)
   matrix), match_valid and set_size_ratio_matched_valid (NaN unless the
   same-rule oracle match is within MATCH_TOL = 0.005), and data /
   exclude_phys / phys_cols for provenance. In the convention names of the
-  revised paper: include = (I), refuse = (R), marginal_served = (S).
+  paper: include = (I), refuse = (R), marginal_served = (S).
 
     python3 weighted_cp.py --data data/analysis_clean.pkl --truth agree \\
         --expect-rows 150661 --axis ifo --source H1 --target L1 \\
@@ -461,11 +461,11 @@ def add_common_support(rows, oks, devs, min_support, min_ess):
     return common
 
 
-# ================================================= revision: one convention
+# =========================================================== one convention
 #
-# Everything from here to main() was added for the ML4PS revision. It is
-# additive: no function above changed signature or behaviour, because
-# selection.py and the other revision analyses import them.
+# Everything from here to main() is additive: no function above changed
+# signature or behaviour, because selection.py and the other clean-sample
+# analyses import them.
 
 UNATTAINABLE_CHOICES = ("refuse", "include")
 
@@ -874,7 +874,7 @@ def run_consistent(args, src, tgt, Xs, Xt, measure):
     bad = [c for c in artifacts if c not in CLASSES_22]
     if bad:
         sys.exit(f"--artifact-classes names unknown classes {bad}. Stopping.")
-    # [C5a] The headline class set (revision decision): every
+    # [C5a] The headline class set: every
     # class with >= headline_min_n SOURCE calibration points and >=
     # headline_min_n TARGET test points, artifact classes excluded. It is
     # fixed by raw counts on the full design, so it is the same class set for
@@ -959,7 +959,7 @@ def run_consistent(args, src, tgt, Xs, Xt, measure):
         m["ess"] = ess(m["cal_w"])
         m["max_weight"] = float(m["cal_w"].max())
         m["max_share"] = float(m["cal_w"].max() / m["cal_w"].sum())
-        # Weight-calibration diagnostics (reviewer Hrqi). For a true density
+        # Weight-calibration diagnostics. For a true density
         # ratio, E_source[w] = 1 and E_target[1/w] = 1 (the latter needs the
         # source to cover the target). A target point whose own weight
         # exceeds alpha/(1-alpha) times the TOTAL source weight cannot be
@@ -1186,7 +1186,7 @@ def run_consistent(args, src, tgt, Xs, Xt, measure):
                         row["set_size_ratio_matched"] if row["match_valid"]
                         else np.nan)
                 if name.startswith("weighted") and on_full:
-                    # The pairing behind the submitted paper's ratio: the
+                    # The pairing behind the uncleaned-table ratio: the
                     # weighted method under its historical rule (include,
                     # except classes with no calibration point) against the
                     # oracle under ITS historical rule (refuse).
@@ -1327,7 +1327,7 @@ def main():
     ap.add_argument("--exclude-phys", default="",
                     help="comma-separated physical columns to leave out, for "
                          "isolating the effect of a single column")
-    # ---- revision options (see the module docstring). Defaults keep the
+    # ---- additional options (see the module docstring). Defaults keep the
     # historical behaviour and output files exactly.
     ap.add_argument("--truth", default="vol", choices=["vol", "agree"],
                     help="vol: volunteer plurality, no Dawid-Skene join (the "
@@ -1365,7 +1365,7 @@ def main():
     ap.add_argument("--overwrite", action="store_true",
                     help="allow --unattainable outputs to replace existing "
                          "files")
-    # ---- clean-sample round (C5a). Opt-in; defaults change nothing.
+    # ---- clean-sample run (C5a). Opt-in; defaults change nothing.
     ap.add_argument("--expect-rows", type=int, default=None,
                     help="stop unless the loaded sample (after every label "
                          "filter, before the axis split) has exactly this "
@@ -1420,8 +1420,8 @@ def main():
 
     if args.unattainable is not None:
         if args.plot:
-            print("--plot is ignored with --unattainable; figures for the "
-                  "revision are drawn from the CSVs.")
+            print("--plot is ignored with --unattainable; figures for these "
+                  "runs are drawn from the CSVs.")
         run_consistent(args, src, tgt, Xs, Xt, measure)
         return
 
@@ -1668,7 +1668,7 @@ def plot(summary, perclass, alpha, out, source, target, measure,
          frontier=None, spread=None):
     """
     Three panels, because the conclusion is a trade-off and a two-panel
-    coverage-only figure asserted the opposite conclusion for two revisions.
+    coverage-only figure would suggest the opposite conclusion.
 
       left   per-class coverage by method
       middle worst-class deviation (the coverage argument)

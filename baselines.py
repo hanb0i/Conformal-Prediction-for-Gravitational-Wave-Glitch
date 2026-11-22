@@ -1,10 +1,8 @@
 """
-Two baselines a reviewer asked for, on the agreement subset of cp_shift.py.
-
-Reviewer XpHa (ML4PS 2026) lists as missing comparisons "label-shift
+Two standard baselines, on the agreement subset of cp_shift.py: label-shift
 reweighted CP (Podkopaev & Ramdas 2021), given the large H1/L1 class-prior
-differences; clustered class-conditional CP (Ding et al. 2023), for rare and
-emerging classes with small target budgets". This script runs both.
+differences, and clustered class-conditional CP (Ding et al. 2023), for rare
+and emerging classes with small target budgets. This script runs both.
 
 Part 1 -- label-shift conformal prediction  (--part labelshift)
 ----------------------------------------------------------------
@@ -66,7 +64,7 @@ Pooled random split, balanced calibration of n_avg points per class: does the
 clustered-CP implementation sit between standard and classwise CP, as Ding et
 al. report, when there is no shift?
 
-Conventions for a label with NO FINITE threshold (revised-paper decision;
+Conventions for a label with NO FINITE threshold (as in the paper;
 see evaluate_sets). Quantiles are never clamped. A label has no finite
 threshold when its split-CP quantile is unattainable (Mondrian:
 ceil((n_k+1)(1-alpha)) > n_k, stored as NaN) or its weighted quantile is
@@ -87,16 +85,16 @@ classes without a finite threshold take the standard (pooled) threshold.
 
 Data path: exactly cp_shift.py --truth agree --min-votes 5 --min-frac 0.8.
 On data/analysis_clean.pkl (clean_sample.py: classifier training glitches and
-re-uploads removed) this is 150,661 rows; on the first-round
-data/analysis.pkl it was 166,768. The expected count follows --data (or
+re-uploads removed) this is 150,661 rows; on the uncleaned
+data/analysis.pkl it is 166,768. The expected count follows --data (or
 --expect-rows). Defaults alpha = 0.1, A(x,y) = 1 - f_y(x).
 
 Outputs are results/rev_<TAG>_*.csv and <figs>/<TAG>_*.png/.pdf with
-TAG = --out-tag (default C8). The first-round files (TAG = E4a) were produced
+TAG = --out-tag (default C8). Earlier output files (TAG = E4a) were produced
 by an earlier version of this script with different columns and are never
 overwritten (--out-tag E4a is refused).
 
-Usage (clean-sample rerun, agent C8):
+Usage (cleaned table, output tag C8):
     python3 baselines.py --data data/analysis_clean.pkl --out-tag C8 \\
         --tc-prefix rev_C8_tc_ --part all --seed 0 --bootstrap 200
 """
@@ -127,20 +125,20 @@ AXES = [("h1_to_l1", "ifo", "H1", "L1"),
 AXIS_LABEL = {"h1_to_l1": "H1→L1", "l1_to_h1": "L1→H1",
               "o3a_to_o3b": "O3a→O3b", "o1_to_o2": "O1→O2"}
 
-# Copied from transfer_curve.py (owned by another agent; copied rather than
-# imported so a concurrent edit there cannot change the RNG consumption order
+# Copied from transfer_curve.py (copied rather than imported, so a later
+# edit there cannot change the RNG consumption order
 # this script must replicate). Every grid point is drawn, in this order, even
 # when it is not evaluated, so rng.choice calls line up with transfer_curve.py.
 TC_GRID = [0, 25, 50, 100, 200, 400, 800, 1600, 3200, 6400, 12800, 25600, 51200]
 # transfer_curve.py --truth agree CSV tags; the file is
-# <results>/<--tc-prefix><tag>.csv (first round: transfer_curve_agree.csv ...)
+# <results>/<--tc-prefix><tag>.csv (uncleaned-table run: transfer_curve_agree.csv ...)
 TC_TAG = {"h1_to_l1": "agree", "l1_to_h1": "agree_reverse",
           "o3a_to_o3b": "agree_o3a_o3b", "o1_to_o2": "agree_o1_o2"}
 
 # Expected agreement-subset size at --min-votes 5 --min-frac 0.8, by --data.
 EXPECT_ROWS = {"analysis.pkl": 166_768, "analysis_clean.pkl": 150_661}
 
-# Classes always reported per axis (revised-paper decision), besides the
+# Classes always reported per axis in the paper, besides the
 # headline worst class found afresh by the Table-1 rule. 1080Lines and
 # None_of_the_Above are added because the fallback discussion turns on them.
 NAMED = {"h1_to_l1": ["Blip", "Power_Line", "None_of_the_Above"],
@@ -1293,7 +1291,7 @@ def budget_criterion(res, args):
       C        CovGap(I) <= 5 pp
       B_I      marginal_I >= 1 - alpha
       B_R      marginal_R >= 1 - alpha (refusal counted as a miss)
-      B_S      marginal_S >= 1 - alpha: served-only, the first-round n*
+      B_S      marginal_S >= 1 - alpha: served-only, the earlier n*
                definition. Reference only, never a comparison.
     "Smallest n" is the smallest tested n that meets the criterion; the
     column `*_stable` is the smallest n from which it holds at every larger
@@ -1565,7 +1563,7 @@ def main():
                          "--min-votes 5 --min-frac 0.8)")
     ap.add_argument("--out-tag", default="C8",
                     help="outputs are results/rev_<TAG>_*.csv and "
-                         "<figs>/<TAG>_*; E4a (first round) is refused")
+                         "<figs>/<TAG>_*; E4a (earlier outputs) is refused")
     ap.add_argument("--tc-prefix", default="rev_C8_tc_",
                     help="transfer_curve.py --prefix of the CSVs the budget "
                          "replication check compares against")
@@ -1574,7 +1572,7 @@ def main():
                          "CSV")
     args = ap.parse_args()
     if args.out_tag == "E4a":
-        sys.exit("--out-tag E4a would overwrite first-round files. Stopping.")
+        sys.exit("--out-tag E4a would overwrite earlier output files. Stopping.")
     args.budgets = [int(x) for x in args.budgets.split(",") if x]
     args.budget_axes = [x for x in args.budget_axes.split(",") if x]
     args.fixed_M = [int(x) for x in args.fixed_M.split(",") if x]

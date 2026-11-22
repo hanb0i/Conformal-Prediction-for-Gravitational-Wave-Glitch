@@ -1,6 +1,6 @@
 """
 How much of weighted conformal prediction's coverage recovery is theorem, and
-how much depends on the density-ratio model? (ML4PS review Hrqi, point 2.)
+how much depends on the density-ratio model?
 
 Tibshirani, Barber, Candes & Ramdas (2019) guarantee coverage for weighted
 split conformal when the likelihood ratio w(x) = dP_target/dP_source is KNOWN
@@ -28,8 +28,8 @@ cp_shift.py --truth agree, alpha = 0.1, A(x,y) = 1 - f_y(x)):
     target-calibrated oracle's set size at matched coverage.
 
 Part `repro` (same code, the plurality "matched" sample that weighted_cp.py
-    actually uses): reproduces the weighted-CP numbers the submitted paper
-    quotes, as an anchor that this script's estimator is the paper's
+    actually uses): reproduces the uncleaned-table weighted-CP numbers,
+    as an anchor that this script's estimator is the paper's
     estimator, and adds the refusal convention.
 
 Part `synth` (known-weights validity check): the L1 agreement data are split
@@ -75,10 +75,10 @@ Usage:
     python3 weighted_sensitivity.py --part sentinel
     python3 weighted_sensitivity.py --part plot
 
-Clean-sample round (agent C5b; data/analysis_clean.pkl, 150,661 agreement
+Clean-sample run (C5b; data/analysis_clean.pkl, 150,661 agreement
 rows). Outputs carry --prefix (results/<prefix>_*.csv, figs_rev/<C5b>_*), so
-no first-round file is touched; --headline-exclude Koi_Fish applies the
-revised headline rule (>= 500 / >= 500, Koi_Fish excluded):
+no earlier output file is touched; --headline-exclude Koi_Fish applies the
+headline rule (>= 500 / >= 500, Koi_Fish excluded):
     python3 weighted_sensitivity.py --part sens --data data/analysis_clean.pkl \
         --prefix rev_C5b --exclude-phys q_value --headline-exclude Koi_Fish \
         --boot 500 --seed 0
@@ -131,8 +131,8 @@ from sklearn.metrics import log_loss, roc_auc_score
 from sklearn.model_selection import StratifiedKFold, cross_val_predict
 
 from cp_shift import CLASSES_22, mondrian_quantiles, coverage, avg_set_size
-# The paper's density-ratio estimator lives in weighted_cp.py (commit
-# 1d97cc9). It is imported, not copied, so 'same estimator as the paper' is
+# The paper's density-ratio estimator lives in weighted_cp.py. It is
+# imported, not copied, so 'same estimator as the paper' is
 # true by construction; check_equivalence() also asserts it numerically.
 from weighted_cp import (PHYS, build_design, domain_weights,
                          weighted_mondrian_coverage, weighted_avg_set_size,
@@ -141,9 +141,9 @@ from weighted_cp import (PHYS, build_design, domain_weights,
 N_CLASSES = len(CLASSES_22)
 IDX = {c: i for i, c in enumerate(CLASSES_22)}
 
-# Classes the submitted paper marked with a dagger and kept out of every
-# headline worst-class summary. This is the
-# first-round default; the revised paper's rule excludes Koi_Fish only
+# Classes marked with a dagger and kept out of every headline worst-class
+# summary on the uncleaned table. This is the
+# default; the paper's headline rule excludes Koi_Fish only
 # (--headline-exclude Koi_Fish), which main() writes into this set.
 DAGGER = {"Koi_Fish", "Extremely_Loud", "1080Lines"}
 
@@ -156,7 +156,7 @@ SENS_REPORT = ["Blip", "Low_Frequency_Burst", "Power_Line", "Whistle",
 EXPECTED_AGREE_ROWS = {"analysis.pkl": 166768, "analysis_clean.pkl": 150661}
 
 # Domain-classifier specifications. 'gbm_default' and 'lr_C1' are the paper's
-# make_clf() (weighted_cp.py:159-164 at 1d97cc9). All HistGradientBoosting
+# make_clf() (weighted_cp.py:159-164 originally). All HistGradientBoosting
 # settings not named keep sklearn defaults (sklearn 1.8: max_iter=100,
 # learning_rate=0.1, max_leaf_nodes=31, min_samples_leaf=20,
 # l2_regularization=0, early_stopping='auto', i.e. ON for n > 10,000 with a
@@ -224,8 +224,8 @@ def load_agree(data, ds_labels, min_votes=5, min_frac=0.8):
 
 
 def load_matched(data, min_votes=5, min_frac=0.8):
-    """The sample weighted_cp.py main() uses (weighted_cp.py:426-430 at
-    1d97cc9): plurality labels with the vote filters, no DS join."""
+    """The sample weighted_cp.py main() uses (weighted_cp.py:426-430
+    originally): plurality labels with the vote filters, no DS join."""
     df = pd.read_pickle(data)
     print(f"rows in analysis table: {len(df):,}")
     n0 = len(df)
@@ -329,8 +329,8 @@ def domain_metrics(y, p):
 
 
 def weights_from_p(p, n_s, n_t):
-    """weighted_cp.domain_weights' transform (weighted_cp.py:196-199 at
-    1d97cc9): clip to [1e-6, 1-1e-6], odds, times n_source / n_target."""
+    """weighted_cp.domain_weights' transform (weighted_cp.py:196-199
+    originally): clip to [1e-6, 1-1e-6], odds, times n_source / n_target."""
     p = np.clip(p, 1e-6, 1 - 1e-6)
     odds = p / (1 - p) * (n_s / n_t)
     return odds[:n_s], odds[n_s:]
@@ -459,7 +459,7 @@ def class_summary(res, mask, alpha, prefix):
 def support_masks(n_cal, n_test):
     """Two fixed, method-agnostic class sets for worst-class summaries.
     'common': Table 1's rule, >= 500 calibration and >= 500 test points, no
-    excluded class (DAGGER: the first-round dagger set by default, Koi_Fish
+    excluded class (DAGGER: the three-class dagger set by default, Koi_Fish
     only under --headline-exclude Koi_Fish). 'broad': >= 100 and >= 100, no
     excluded class."""
     nd = np.array([c not in DAGGER for c in CLASSES_22])
@@ -605,11 +605,11 @@ def run_grid(df, args, label, configs):
                 res_half[f"set_size_{conv}"] / osz if osz > 0 else np.nan)
             row[f"oracle_alpha_at_grid_edge_{conv}"] = bool(
                 a in (float(fr.alpha.min()), float(fr.alpha.max())))
-        # The submitted paper's comparison: weighted set size
+        # The uncleaned-table comparison: weighted set size
         # under the inf convention (weighted_avg_set_size) against the oracle's
         # set size under the refuse convention (cp_shift.avg_set_size), at the
         # oracle alpha matched on the weighted inf marginal. Mixed conventions;
-        # reported so the submitted ratio can be traced, not endorsed.
+        # reported so the earlier ratio can be traced, not endorsed.
         a, _, _ = match_oracle(fr, res_half["marginal_inf"], "inf")
         osz = float(fr.loc[fr.alpha == a, "set_size_refuse"].iloc[0])
         row["oracle_set_size_refuse_at_inf_match"] = osz
@@ -831,7 +831,7 @@ def run_synth(df, args):
                 dmets["true_p99"] = dmets["true"]
                 if not args.no_estimate:
                     # args.phys_cols honours --exclude-phys (q_value is left
-                    # out in the clean-sample round; the first round used all 7)
+                    # out in the clean-sample run; the E3b run used all 7)
                     Xs, Xt, _ = quiet_design(l1.iloc[A], l1.iloc[T], "both",
                                              args.phys_cols)
                     X = np.vstack([Xs, Xt])
@@ -1833,7 +1833,7 @@ def main():
     ap.add_argument("--prefix", default="rev_E3b",
                     help="stem of every results/<prefix>_*.csv; figures go to "
                          "figs_rev/<prefix without 'rev_'>_*. rev_E3b is the "
-                         "first round; the clean-sample round uses rev_C5b")
+                         "uncleaned-table run; the clean-sample run uses rev_C5b")
     ap.add_argument("--expect-rows", type=int, default=-1,
                     help="required agreement-subset size; -1 (default) picks "
                          "it from the --data file name (analysis.pkl 166,768; "
@@ -1841,8 +1841,8 @@ def main():
     ap.add_argument("--headline-exclude",
                     default="Koi_Fish,Extremely_Loud,1080Lines",
                     help="classes never used as a headline worst class. The "
-                         "default is the first-round dagger set; the revised "
-                         "paper's rule is Koi_Fish only")
+                         "default is the three-class dagger set; the paper's "
+                         "headline rule is Koi_Fish only")
     ap.add_argument("--boot", type=int, default=500,
                     help="sens: bootstrap replicates (weights held fixed)")
     ap.add_argument("--data", default="data/analysis.pkl")

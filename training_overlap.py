@@ -1,9 +1,9 @@
 """
-Classifier identity and training-set overlap (revision task E6).
+Classifier identity and training-set overlap (task E6).
 
-Reviewer XpHa asked which model produced the deposited Gravity Spy scores and
-whether glitches from its training set are excluded, because uneven overlap
-across detectors or runs would contribute to the apparent shift. Training
+Which model produced the deposited Gravity Spy scores, and are glitches from
+its training set excluded? Uneven overlap across detectors or runs would
+contribute to the apparent shift. Training
 glitches are scored more confidently than other glitches of the same class
 (item 5 below measures this), so they have a small nonconformity
 A(x,y) = 1 - f_y(x). If training glitches sit mostly on one side of a split,
@@ -68,8 +68,8 @@ import pandas as pd  # noqa: E402
 from cp_shift import (CLASSES_22, bootstrap_ci, nonconformity,  # noqa: E402
                       run_split)
 
-# Classes the submitted paper marked with a dagger and left out of its
-# worst-class rule; fixed here so that the submitted Table 1 is reproduced.
+# Classes marked with a dagger and left out of the worst-class rule of the
+# uncleaned-table Table 1; fixed here so that table is reproduced.
 DROPPED = {"Koi_Fish", "Extremely_Loud", "1080Lines"}
 
 # (key, column, calibration value, test value) -- the four Table 1 shifts, in
