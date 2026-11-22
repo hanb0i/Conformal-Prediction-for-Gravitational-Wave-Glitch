@@ -9,6 +9,16 @@ truncated file is a silent poison in this pipeline, so nothing is accepted
 without a checksum match.
 
 Usage:  python fetch_data.py [--record 5649212] [--dest data/ml]
+
+Selected files only (added for the training-overlap check, training_overlap.py):
+a record can mix small metadata files with multi-GB image archives, so
+`--only` restricts the download to named file keys and `--max-bytes` refuses
+any selected file above a size cap. `--list` prints the record's files and
+checksums without downloading anything. With none of these flags the
+behaviour is unchanged: every file in the record is fetched.
+
+    python fetch_data.py --record 1476551 --dest data/training \
+        --only trainingset_v1d1_metadata.csv --max-bytes 50000000
 """
 
 import argparse
@@ -58,19 +68,50 @@ def fetch(url, dest, size, want, tries=4):
 
 
 def main():
-    ap = argparse.ArgumentParser()
+    ap = argparse.ArgumentParser(
+        description="Fetch a Zenodo record's files with MD5 verification.")
     ap.add_argument("--record", default="5649212")
     ap.add_argument("--dest", default="data/ml")
+    ap.add_argument("--only", default="",
+                    help="comma-separated file keys to fetch; default all. A "
+                         "key not present in the record is an error.")
+    ap.add_argument("--max-bytes", type=int, default=0,
+                    help="refuse (and stop on) any selected file larger than "
+                         "this many bytes; 0 = no cap")
+    ap.add_argument("--list", action="store_true",
+                    help="list the record's files, sizes and checksums, and "
+                         "download nothing")
     args = ap.parse_args()
 
     rec = json.loads(curl(API.format(args.record)))
 
     print(f"record {rec['id']}  doi {rec['doi']}")
     print(f"title  {rec['metadata']['title']}")
+
+    files = rec["files"]
+    if args.list:
+        for f in files:
+            print(f"  {f['key']:40s} {f['size']:>15,}  {f['checksum']}")
+        return
+    if args.only:
+        want_keys = [k.strip() for k in args.only.split(",") if k.strip()]
+        have = {f["key"] for f in files}
+        missing = [k for k in want_keys if k not in have]
+        if missing:
+            sys.exit(f"--only names files not in record {rec['id']}: "
+                     f"{missing}. Available: {sorted(have)}. Stopping.")
+        files = [f for f in files if f["key"] in want_keys]
+        print(f"--only: {len(files)} of {len(rec['files'])} files selected")
+    if args.max_bytes:
+        big = [f for f in files if f["size"] > args.max_bytes]
+        if big:
+            sys.exit("--max-bytes: refusing files larger than "
+                     f"{args.max_bytes:,} bytes: "
+                     + ", ".join(f"{f['key']} ({f['size']:,})" for f in big))
     os.makedirs(args.dest, exist_ok=True)
 
     ok = True
-    for f in rec["files"]:
+    for f in files:
         want = f["checksum"].split(":", 1)[-1]
         ok &= fetch(f["links"]["self"], os.path.join(args.dest, f["key"]),
                     f["size"], want)
