@@ -16,8 +16,9 @@ data/analysis_clean.pkl. Every analysis script reads it through --data.
 
 2. Re-uploads. Some glitches were uploaded to Gravity Spy more than once. The
    copies share ifo and event_time and have identical covariates and scores,
-   but they have different gravityspy_ids and separate volunteer votes. Left
-   in, they double-count test points, can put the same glitch on both sides of
+   but they have different gravityspy_ids and separate volunteer votes. (Scores
+   are identical in all but a few groups, where the score range exceeds 1e-6;
+   the audit writes the group counts.) Left in, they double-count test points, can put the same glitch on both sides of
    a within-domain split, and make bootstrap intervals too narrow. One row is
    kept per (ifo, event_time): the copy with the most volunteer votes, ties
    broken by the smallest gravityspy_id. That rule depends on label quantity

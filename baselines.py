@@ -54,7 +54,8 @@ own CSVs, results/<--tc-prefix><tag>.csv, and the run stops on any mismatch.
 Also run calibrated on the source alone (n = 0). Methods: mondrian (every
 convention is a column), mondrian_nullfb (Mondrian with the null-cluster
 fallback, i.e. clustered CP with singleton clusters), standard, clustered
-(Ding et al. heuristic), clustered_coderule (heuristic variant),
+(the cluster-count rule, nmin over all
+classes), clustered_nonrare (variant: nmin over classes with n_y >= n_alpha),
 clustered_M{2,4,8} (fixed cluster count, so that clustering happens whatever
 M the heuristic picks on this long-tailed prior).
 
@@ -100,6 +101,7 @@ Usage (cleaned table, output tag C8):
 """
 
 import argparse
+import copy
 import hashlib
 import os
 import sys
@@ -894,23 +896,24 @@ def named_classes(summ, pcdf):
 
 # ======================================================= part 2: clustered
 
-def clustered_cp(cal_nc, cal_y, alpha, u, M_fixed=None, nmin_rule="paper",
+def clustered_cp(cal_nc, cal_y, alpha, u, M_fixed=None, nmin_rule="nonrare",
                  kmeans_seed=0):
     """
     Clustered conformal prediction, Ding et al. (NeurIPS 2023), Sec. 3.
-    Details followed (reconstructed from the paper and its public code; the
-    network was off, so the code was not re-checked in this session):
+    Details followed (the cluster-count rule and the other steps are reconstructed from the
+    paper and its public code, neither re-checked against the source):
 
       1. Rare classes: n_y < n_alpha = min{n : ceil((n+1)(1-alpha)) <= n}
          (9 at alpha = 0.1), including n_y = 0, go to the NULL cluster.
-      2. Heuristic (nmin_rule="paper"): n_min = count of the rarest non-rare
-         class, K' = number of non-rare classes,
+      2. Heuristic, nmin_rule="ding" (the rule as read here): with
+         n_min = min over ALL classes of n_y (zero counts included),
+         n~ = max(n_min, n_alpha), K' = #{y : n_y >= n~},
+             gamma = K' / (75 + K'),   M = floor(gamma n~ / 2).
+         nmin_rule="nonrare" is a variant: n_min = count of the rarest
+         non-rare class (n_y >= n_alpha), K' = number of non-rare classes,
              n_clustering = floor(n_min K' / (75 + K')),
-             M = floor(n_clustering / 2),   gamma = n_clustering / n_min,
-         from "at least 150 calibration points per cluster on average" and
-         "at least 2 clustering points per class per cluster". The variant
-         nmin_rule="code" sets n_min = max(min_y n_y, n_alpha) over ALL classes
-         and K' = #{y : n_y >= n_min}, as we recall the released code doing.
+             M = floor(n_clustering / 2),   gamma = n_clustering / n_min.
+         The two differ only when a class has fewer than n_alpha points.
          M_fixed overrides M (gamma = K'/(75+K'), the same fraction formula).
       3. Each calibration point goes to the clustering split D1 with
          probability gamma (u < gamma, u ~ U(0,1) supplied by the caller), the
@@ -937,15 +940,17 @@ def clustered_cp(cal_nc, cal_y, alpha, u, M_fixed=None, nmin_rule="paper",
     if Kp == 0:
         n_min, n_clust, M, gamma = 0, 0, 0, 0.0
     elif M_fixed is None:
-        if nmin_rule == "paper":
+        if nmin_rule == "nonrare":
             n_min = int(counts[nonrare].min())
             Kh = Kp
-        else:
+        elif nmin_rule == "ding":
             n_min = int(max(counts.min(), na))
             Kh = int((counts >= n_min).sum())
+        else:
+            raise ValueError(nmin_rule)
         n_clust = int(np.floor(n_min * Kh / (75 + Kh)))
         M = n_clust // 2
-        gamma = n_clust / n_min
+        gamma = n_clust / n_min if nmin_rule == "nonrare" else Kh / (75 + Kh)
     else:
         n_min, n_clust = int(counts[nonrare].min()), np.nan
         M = int(M_fixed)
@@ -1016,13 +1021,13 @@ def methods_for(cal_s, cal_y, alpha, u, args):
     # method, not a convention: it has no class without a finite threshold.
     out["mondrian_nullfb"] = (np.where(np.isnan(q_m), q_std, q_m),
                               np.where(np.isnan(q_m), -1, np.arange(K)), {})
-    out["clustered"] = clustered_cp(nc, cal_y, alpha, u, None, "paper",
+    out["clustered"] = clustered_cp(nc, cal_y, alpha, u, None, "ding",
                                     args.seed)
-    out["clustered_coderule"] = clustered_cp(nc, cal_y, alpha, u, None, "code",
-                                             args.seed)
+    out["clustered_nonrare"] = clustered_cp(nc, cal_y, alpha, u, None,
+                                            "nonrare", args.seed)
     for m in args.fixed_M:
-        out[f"clustered_M{m}"] = clustered_cp(nc, cal_y, alpha, u, m, "paper",
-                                              args.seed)
+        out[f"clustered_M{m}"] = clustered_cp(nc, cal_y, alpha, u, m,
+                                              "nonrare", args.seed)
     return out
 
 
@@ -1170,6 +1175,50 @@ def run_clustered(df, args):
                   + chk.to_string(index=False))
     print(f"\nWrote {out_path(args, 'budget_runs.csv')}, budget_agg, "
           "budget_perclass, budget_criterion, replication_check")
+    return res, crit
+
+
+def run_clustered_streams(df, args):
+    """
+    Repeat the clustered part for --streams auxiliary RNG streams (--seed,
+    --seed + 1, ...). The pool/test splits and the n-point target draws are
+    identical in every stream (they use seeds 0..--seeds-1); only the
+    clustering split and the k-means initialisation change. Each stream's
+    files are results/rev_<TAG>_s<stream>_*; the per-stream smallest budgets
+    and the count of runs in which clustering happened are collected in
+    results/rev_<TAG>_nC_streams.csv and rev_<TAG>_M_used_streams.csv.
+    """
+    base_tag, base_seed = args.out_tag, args.seed
+    crits, mus = [], []
+    for s in range(args.streams):
+        a = copy.copy(args)
+        a.seed, a.out_tag = base_seed + s, f"{base_tag}_s{s}"
+        res, crit = run_clustered(df, a)
+        crits.append(crit.assign(stream=a.seed))
+        t = res[res.regime == "target_only"].assign(
+            clustered_run=lambda d: d.M_used.fillna(0) >= 2)
+        mus.append(t.groupby(["method", "axis", "n_target"]).agg(
+            n_runs=("seed", "size"),
+            n_runs_M_used_ge2=("clustered_run", "sum"),
+            M_used_max=("M_used", "max")).reset_index().assign(stream=a.seed))
+    keep = ["stream", "axis", "method", "nA", "nC", "nC_stable", "nB_I",
+            "nB_R", "max_n_tested"]
+    nc = pd.concat(crits, ignore_index=True)[keep]
+    p = os.path.join(args.results, f"rev_{base_tag}_nC_streams.csv")
+    nc.to_csv(p, index=False)
+    mu = pd.concat(mus, ignore_index=True)
+    p2 = os.path.join(args.results, f"rev_{base_tag}_M_used_streams.csv")
+    mu.to_csv(p2, index=False)
+    with pd.option_context("display.width", 250, "display.max_rows", 500):
+        print("\nSmallest budget with CovGap (I) <= 5 pp (nC), per stream:\n"
+              + nc[nc.method.isin(["clustered_M8", "mondrian",
+                                   "mondrian_nullfb"])]
+              .pivot_table(index=["axis", "method"], columns="stream",
+                           values="nC", dropna=False).to_string())
+        print("\nRuns with clustering (M_used >= 2), per stream and method:\n"
+              + mu.groupby(["method", "stream"]).n_runs_M_used_ge2.sum()
+              .unstack().to_string())
+    print(f"Wrote {p}, {p2}")
 
 
 def budget_named(pcdf, headline):
@@ -1400,7 +1449,7 @@ def make_figures(args):
               "P", "-", True),
              ("standard", "standard (marginal) split CP", PAL[2], "^", "-",
               True),
-             ("clustered", "clustered CP, Ding et al. heuristic", PAL[3], "v",
+             ("clustered", "clustered CP, Ding et al. cluster-count rule", PAL[3], "v",
               "--", False),
              ("clustered_M8", "clustered CP, forced M = 8", PAL[4], "D", "-",
               True)]
@@ -1541,6 +1590,9 @@ def main():
                          "transfer-curve pool/test split uses seeds "
                          "0..--seeds-1 exactly as transfer_curve.py does.")
     ap.add_argument("--seeds", type=int, default=5)
+    ap.add_argument("--streams", type=int, default=1,
+                    help="--part clustered only: number of auxiliary RNG "
+                         "streams (--seed, --seed+1, ...) to run")
     ap.add_argument("--budgets", default="100,200,400,800,1600,3200,6400,12800",
                     help="target-label budgets; 6400 and 12800 extend the "
                          "requested grid (both are transfer_curve.py GRID "
@@ -1588,7 +1640,10 @@ def main():
     if args.part in ("labelshift", "all"):
         run_labelshift(df, args)
     if args.part in ("clustered", "all"):
-        run_clustered(df, args)
+        if args.streams <= 1:
+            run_clustered(df, args)
+        else:
+            run_clustered_streams(df, args)
     if args.part in ("sanity", "all"):
         run_sanity(df, args)
     if args.part in ("figures", "all"):

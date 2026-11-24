@@ -63,6 +63,10 @@ def fetch(url, dest, size, want, tries=4):
             curl(url, dest)
         except Exception as e:  # noqa: BLE001 - report and retry, never continue silently
             print(f"  transfer failed: {e}")
+    # The last attempt's download has not been verified yet; check it.
+    if os.path.exists(dest) and os.path.getsize(dest) == size and md5(dest) == want:
+        print(f"  {os.path.basename(dest):32s} OK ({size:,} bytes)")
+        return True
     print(f"  GIVING UP on {os.path.basename(dest)}")
     return False
 

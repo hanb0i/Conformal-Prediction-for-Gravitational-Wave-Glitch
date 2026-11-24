@@ -7,7 +7,7 @@ conformal prediction has no finite threshold for it. There are several
 answers to "what then?" (count those target points as misses, drop them from
 the denominator, or give the class an infinite threshold), and a comparison
 should use one of them consistently. This script computes all three on
-exactly the splits behind paper Table 1:
+exactly the splits behind Table 1:
 
   (R) refuse    class k has no threshold, so it never enters a prediction set
                 (operationally q_k = -inf). Points whose TRUE class is k are
@@ -16,7 +16,8 @@ exactly the splits behind paper Table 1:
                 compute.
   (S) served    same prediction sets as (R), but points whose true class is
                 unservable are dropped from the coverage denominator. This is
-                cp_shift.coverage's `marginal`, i.e. the paper's Table 1.
+                cp_shift.coverage's `marginal`, i.e. the first-round Table 1
+                (convention S); the revision's Table 1 uses (I) and (R).
   (I) infinite  q_k = +inf: class k enters EVERY test point's prediction set.
                 This is the standard conservative split-conformal convention
                 (the quantile of the calibration scores together with +inf),
@@ -962,9 +963,10 @@ def exchangeable_null(args, df, alphas):
 def axis_matched_null(args, splits, alphas):
     """
     Supplementary null: each axis's own calibration and test rows pooled and
-    re-split at random into the SAME sizes (rng = default_rng(seed)). Same
-    class mix and the same n as the axis, but exchangeable by construction,
-    so it shows how low the worst eligible class falls by chance alone.
+    re-split at random into sets of the shift's sizes (rng = default_rng(seed));
+    class counts are not held fixed. The two sets are exchangeable by
+    construction, so this gives the distribution of the worst eligible class
+    under no shift.
     """
     rows = []
     for key, _ in CONFIGS:

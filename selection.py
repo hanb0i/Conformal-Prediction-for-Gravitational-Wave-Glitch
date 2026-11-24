@@ -181,10 +181,10 @@ def weighted_coverage(test_s, test_y, test_w, q, n_classes, measure):
 def class_ess(y, w, n_classes):
     """Per-class Kish ESS of the test weights.
 
-    A raw count is the wrong support criterion once points are weighted: Chirp
-    has 47 L1 test points but an IPW effective sample size of 2, so its
-    coverage is an average over what is effectively two glitches. Reporting a
-    worst-class deviation from that would be reporting noise.
+    A raw count is the wrong support criterion once points are weighted: a
+    class with many test points but highly unequal weights has a small ESS, so
+    its coverage is an average over few effective glitches and a worst-class
+    deviation from it would be noise.
     """
     return np.array([ess(w[y == k]) if (y == k).any() else 0.0
                      for k in range(n_classes)])
@@ -836,7 +836,7 @@ def main():
                     help="minimum per-class IPW effective sample size for a "
                          "class to count toward the worst-class summary. "
                          "Raw counts are not a valid support criterion under "
-                         "reweighting; Chirp has 47 test points and ESS 2.")
+                         "reweighting.")
     ap.add_argument("--source", default="H1")
     ap.add_argument("--target", default="L1")
     ap.add_argument("--features", default="both",

@@ -1,11 +1,11 @@
 """
-Is the O3a -> O3b `Low_Frequency_Lines` failure an artifact of the O3 scores?
+Does the O3a -> O3b `Low_Frequency_Lines` coverage reflect data shift or a
+change of score function?
 
-The deposited O3 score columns are inconsistent with the classifier-confidence
-field (the paper's Limitations say so), yet the
-paper's O3a -> O3b `Low_Frequency_Lines` result (Table 1) comes from O3. This
-script asks whether that number measures data shift or a change of score
-function.
+The deposited O3 score columns can disagree with the classifier-confidence
+field, and the O3a -> O3b `Low_Frequency_Lines` coverage is computed from O3
+scores. This script compares data shift against a change of score function as
+explanations.
 
 Split conformal validity needs only a FIXED score function applied identically
 to calibration and test data. It does not need the scores to be a posterior,

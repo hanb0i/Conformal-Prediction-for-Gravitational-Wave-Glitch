@@ -163,15 +163,12 @@ def main():
     # ---- O3 taxonomy extension.
     # ml_label takes 24 values in O3 (adding Blip_Low_Frequency and
     # Fast_Scattering) but the release deposits only 22 score columns.
-    # Separately, in O3 the deposited score columns and the ml_label /
-    # ml_confidence fields are mutually inconsistent: ml_confidence matches
-    # max(22 cols) for nearly all O1/O2 rows but almost no O3 rows, and the
-    # implied scale factor ml_confidence / score[ml_label] -- which would be a
-    # constant per row if the columns were a renormalized projection of a wider
-    # posterior -- is exactly 1 in O1/O2 and is not in O3, by margins no
-    # rescaling of a single posterior can produce. The two fields plausibly
-    # come from different model versions or processing passes; the release does
-    # not say, and it cannot be resolved from the deposited files. ml_label is
+    # Separately, the deposited score columns and the ml_label / ml_confidence
+    # fields are compared per run: whether ml_confidence equals max(22 cols),
+    # and the implied scale factor ml_confidence / score[ml_label] (constant
+    # per row if the columns were a renormalized projection of a wider
+    # posterior). The release does not say
+    # how the two fields were produced. ml_label is
     # metadata here, never the truth label, so these rows are kept and flagged
     # via ml_label_in_22 rather than dropped. The diagnostic is written to
     # results/score_consistency_by_run.csv.

@@ -545,11 +545,10 @@ def main():
                    l1, h1, "L1 cal -> H1 test")
 
     # ---- TREATMENT 2: temporal shift
-    # O3a->O3b is the headline temporal axis but both sides are the
-    # inconsistent with ml_confidence in O3.
-    # O1->O2 is the clean control for that caveat: ml_confidence equals
-    # max(22 cols) for 100% of rows in both runs, so the deposited scores
-    # ARE the model posterior there.
+    # Temporal axes: O3a -> O3b and O1 -> O2 (calibrate on the earlier run,
+    # test on the later one). In O3 the deposited scores and ml_confidence can
+    # disagree (see build_dataset.py), so the O1 -> O2 axis, where they are
+    # checked to agree, is kept as a separate run.
     for key, a, b in (("temporal_o3a_to_o3b", "O3a", "O3b"),
                       ("temporal_o1_to_o2", "O1", "O2")):
         ca, te = df[df.run == a], df[df.run == b]

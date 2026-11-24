@@ -408,7 +408,7 @@ def per_class(covered, y, mask):
 
 
 def class_summary(n, cov, n_cal_src, alpha, min_test, exclude, prefix,
-                  fr_inf=None, cov_R=None):
+                  fr_inf=None, cov_R=None, n_support=None):
     """
     Worst class and count below nominal among classes with >= min_test
     evaluated points, excluding `exclude`.
@@ -426,7 +426,10 @@ def class_summary(n, cov, n_cal_src, alpha, min_test, exclude, prefix,
     names = np.array(CLASSES_22)
     keep = np.array([c not in exclude for c in CLASSES_22])
     out = {}
-    ok = keep & (n >= min_test) & ~np.isnan(cov)
+    # Eligibility counts: the evaluated counts by default, or n_support
+    # (e.g. per-class counts of the whole stream) when given.
+    n_el = n if n_support is None else n_support
+    ok = keep & (n_el >= min_test) & ~np.isnan(cov)
     if ok.any():
         i = np.flatnonzero(ok)[np.argmin(cov[ok])]
         out[f"{prefix}worst_class"] = names[i]
@@ -440,7 +443,7 @@ def class_summary(n, cov, n_cal_src, alpha, min_test, exclude, prefix,
             out[f"{prefix}n_classes_mostly_inf"] = int(mostly.sum())
             out[f"{prefix}classes_mostly_inf"] = ";".join(names[mostly])
     if cov_R is not None:
-        okR = keep & (n >= min_test) & ~np.isnan(cov_R)
+        okR = keep & (n_el >= min_test) & ~np.isnan(cov_R)
         if okR.any():
             i = np.flatnonzero(okR)[np.argmin(cov_R[okR])]
             out[f"{prefix}worst_R_class"] = names[i]
@@ -805,6 +808,16 @@ def main():
                     default=True,
                     help="also compute the null at n = T/2 (evaluated on the "
                          "undrawn half)")
+    ap.add_argument("--null-classes", choices=["evaluated", "stream"],
+                    default="evaluated",
+                    help="classes eligible for the null's worst class: "
+                         "'evaluated' needs --min-test points in the "
+                         "evaluated part of each draw; 'stream' uses the "
+                         "per-class counts of the whole target stream, the "
+                         "set used for the observed worst class")
+    ap.add_argument("--null-only", action="store_true",
+                    help="stop after the exchangeable null and write only "
+                         "null, null_perclass and null_summary")
     ap.add_argument("--drift-perms", type=int, default=200,
                     help="within-run permutations for the block-coverage "
                          "reference (0 skips)")
@@ -1196,8 +1209,11 @@ def main():
                        "mean_set_size": size[ev].mean(),
                        "mean_set_size_uncertified": unc,
                        "mean_set_size_certified": size[ev].mean() - unc}
-                cs_ = class_summary(n, cov, n_cal_src, alpha, args.min_test,
-                                    exclude, "", fr, cov_R)
+                cs_ = class_summary(
+                    n, cov, n_cal_src, alpha, args.min_test, exclude, "",
+                    fr, cov_R,
+                    n_support=tgt_n if args.null_classes == "stream"
+                    else None)
                 row.update({k_: v for k_, v in cs_.items()
                             if not k_.startswith("t1_")})
                 nulls.append(row)
@@ -1219,6 +1235,8 @@ def main():
                   f"{nf.frac_true_class_inf.mean():.4f}")
         if args.null_seeds > 0:
             print(f"  null done in {time.time() - t0:.1f}s")
+        if args.null_only:
+            continue
 
         # ---- ACI runs
         plan = []
@@ -1324,6 +1342,14 @@ def main():
                   f"{extra['frac_steps_alpha_ge1']:.3f}  "
                   f"[{time.time() - t0:.1f}s]")
 
+    if args.null_only:
+        nl = pd.DataFrame(nulls)
+        for name, frame in (("null", nl), ("null_perclass",
+                                           pd.DataFrame(null_pc)),
+                            ("null_summary", null_summary(nl))):
+            frame.to_csv(f"{pre}{name}.csv", index=False)
+            print(f"Wrote {pre}{name}.csv ({len(frame):,} rows)")
+        return
     sm = pd.DataFrame(summary)
     pc = pd.DataFrame(perclass)
     bl = pd.concat(blocks, ignore_index=True)

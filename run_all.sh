@@ -2,12 +2,13 @@
 # Full reproduction. Seed 0 unless stated. Downloads are MD5-verified;
 # re-running skips files already verified.
 #
-# Stages 1-15 are the analysis on the uncleaned table data/analysis.pkl.
+# Stage 13 was retired and its number is not reused. Stages 1-15 are the analysis on the uncleaned table data/analysis.pkl.
 # Stages 16-27 are the cleaned-table stages: stage 16 builds the cleaned table
 # data/analysis_clean.pkl (classifier training glitches removed, re-uploads
 # collapsed) and every later stage runs on it. Several cleaned-table stages
 # take tens of minutes. Stages 28-33 re-run the verification checks on the
-# cleaned-table results.
+# cleaned-table results, and stages 34-40 add the later sensitivity analyses
+# and the supporting scripts used for manuscript statements.
 set -euo pipefail
 cd "$(dirname "$0")"
 
@@ -398,8 +399,41 @@ python3 check_C5b_paired_boot.py --data "$CLEAN" --boot 500 --seed 0 --overwrite
 echo "=== 32. class-mix reference for within-run drift (C7) ==="
 python3 check_C7_drift_classmix.py --data "$CLEAN" --perms 200 --seed 4242 --overwrite
 
-echo "=== 33. week-block permutation null for per-class deficits (C8) ==="
-python3 check_C8_blockperm.py --data "$CLEAN" --perms 1000 --seed 11 --overwrite
+echo "=== 33. week-block permutation nulls and minimum test (C8) ==="
+# Unmatched iid and block nulls (seed), then a size-matched block null, the
+# selection-corrected week-block minimum test and the extra cells (seed-new).
+python3 check_C8_blockperm.py --data "$CLEAN" --perms 1000 --min-perms 10000 \
+    --seed 11 --seed-new 2024 --overwrite
+
+echo "=== 34. week-block simultaneous bands (C9) ==="
+python3 check_C9_blockband.py --data "$CLEAN" --boot 20000 --seed 0 --overwrite
+
+echo "=== 35. ACI worst-class null on the observed statistic's class set ==="
+python3 aci.py --data "$CLEAN" --tag C7_matched --seed 0 --budgets "" \
+    --drift-perms 0 --null-only --null-classes stream --no-plots --ref-results ""
+
+echo "=== 36. clustered conformal prediction over several streams ==="
+python3 baselines.py --data "$CLEAN" --out-tag C8b --tc-prefix rev_C8_tc_ \
+    --part clustered --seed 0 --streams 8
+
+echo "=== 37. eligibility-threshold grid, reverse shifts, Dawid-Skene variants ==="
+python3 check_C11_eligibility.py --data "$CLEAN"
+
+echo "=== 38. O3 score-version decomposition (day- and glitch-level labels) ==="
+python3 -u version_decomp.py --data "$CLEAN" --boot 10000 --seed 0 --overwrite
+
+echo "=== 39. supporting tables: class run mix, pooled-threshold run split, Soni comparison ==="
+# These write results/rev_C3_*.csv and replace any earlier copy. They read
+# the outputs of stage 19 (rev_C3_donly_changepoint.csv).
+python3 class_run_mix.py
+python3 whistle_run_decomp.py
+python3 o3_soni_counts.py
+
+echo "=== 40. Power_Line coverage by run and menu era ==="
+python3 -u check_powerline_era.py
+# rev_C3V_check.py (the de-duplication cross-check against the first-round
+# table) is manuscript tooling kept outside this script: it compares against
+# earlier outputs that are not part of a fresh checkout.
 
 echo
 echo "done. see results/ and:"
@@ -410,5 +444,5 @@ echo "  coverage_shift_matched.png  uncleaned table: plurality labels only"
 echo "  coverage_shift.png          uncleaned table: label quality not matched"
 echo "  transfer_curve.png          uncleaned table: target labels needed"
 echo "  shift_diagnostic.png        uncleaned table: label-free diagnostic"
-echo "  results/rev_C*_*.csv        cleaned table (stages 17-33)"
+echo "  results/rev_C*_*.csv        cleaned table (stages 17-39; stage 40 prints to stdout)"
 echo "  figs_rev/C*_*.{png,pdf}     cleaned-table figures"
