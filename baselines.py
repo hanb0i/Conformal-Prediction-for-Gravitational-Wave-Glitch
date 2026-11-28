@@ -899,13 +899,17 @@ def named_classes(summ, pcdf):
 def clustered_cp(cal_nc, cal_y, alpha, u, M_fixed=None, nmin_rule="nonrare",
                  kmeans_seed=0):
     """
-    Clustered conformal prediction, Ding et al. (NeurIPS 2023), Sec. 3.
-    Details followed (the cluster-count rule and the other steps are reconstructed from the
-    paper and its public code, neither re-checked against the source):
+    Clustered conformal prediction, Ding et al. (NeurIPS 2023), Secs. 2.1-2.2 and 3.1,
+    App. B.4, and the reference implementation (github.com/tiffanyding/
+    class-conditional-conformal, utils/conformal_utils.py: cluster_conformal_prediction,
+    get_rare_classes, get_clustering_parameters), both read against this code.
 
-      1. Rare classes: n_y < n_alpha = min{n : ceil((n+1)(1-alpha)) <= n}
-         (9 at alpha = 0.1), including n_y = 0, go to the NULL cluster.
-      2. Heuristic, nmin_rule="ding" (the rule as read here): with
+      1. Rare classes go to the NULL cluster. As in the paper (Sec. 2.2) and the
+         reference code, "rare" is judged on the clustering split D1: a class with
+         fewer than n_alpha = min{n : ceil((n+1)(1-alpha)) <= n} points in D1
+         (9 at alpha = 0.1), including none, is null. (The count heuristic in
+         step 2 uses counts over the whole calibration set.)
+      2. Heuristic, nmin_rule="ding" (paper Sec. 3.1 and the reference code): with
          n_min = min over ALL classes of n_y (zero counts included),
          n~ = max(n_min, n_alpha), K' = #{y : n_y >= n~},
              gamma = K' / (75 + K'),   M = floor(gamma n~ / 2).
@@ -919,18 +923,21 @@ def clustered_cp(cal_nc, cal_y, alpha, u, M_fixed=None, nmin_rule="nonrare",
          probability gamma (u < gamma, u ~ U(0,1) supplied by the caller), the
          rest to D2.
       4. Embedding of class y: np.quantile of its D1 nonconformity scores at
-         levels {0.5, 0.6, 0.7, 0.8, 0.9} U {1 - alpha}. A non-rare class with
-         no D1 point cannot be embedded and goes to the null cluster
-         (counted).
+         levels {0.5, 0.6, 0.7, 0.8, 0.9} U {1 - alpha}. A class with fewer than
+         n_alpha D1 points (step 1) goes to the null cluster (counted as
+         unembeddable if it had n_alpha points overall). As in the reference code,
+         clustering is skipped (all classes null) unless there are more
+         embeddable classes than M.
       5. k-means with M clusters (n_init = 10), sample_weight = sqrt(D1 class
          count).
       6. One conformal quantile per cluster from the D2 points whose label
          is in it; if unattainable, the cluster falls back to the null
          quantile. Null quantile = standard split-CP quantile over ALL of D2.
-    If M < 2 there is nothing to cluster: every class is in the null cluster
-    and no data is held out (gamma_used = 0), i.e. standard split CP on all
-    calibration data. Holding out D1 for a clustering that never happens would
-    only waste data, so this is a deviation in clustered CP's favour.
+    Deviations from the reference, both in clustered CP's favour: (i) if M < 2
+    there is nothing to cluster, and no data is held out (gamma_used = 0), i.e.
+    standard split CP on all calibration data (the reference still holds out D1
+    and calibrates on D2 only); (ii) a cluster whose quantile is unattainable
+    on D2 takes the null quantile (the reference leaves it infinite).
     """
     counts = np.bincount(cal_y, minlength=K)
     na = n_alpha(alpha)
@@ -968,11 +975,11 @@ def clustered_cp(cal_nc, cal_y, alpha, u, M_fixed=None, nmin_rule="nonrare",
 
     d1 = u < gamma
     c1 = np.bincount(cal_y[d1], minlength=K)
-    emb = np.flatnonzero(nonrare & (c1 >= 1))
+    emb = np.flatnonzero(c1 >= na)
     levels = sorted(set(EMBED_LEVELS + [round(1 - alpha, 10)]))
     nc1, y1 = cal_nc[d1], cal_y[d1]
     E = np.array([np.quantile(nc1[y1 == k], levels) for k in emb])
-    M_used = min(M, len(emb))
+    M_used = M if len(emb) > M else 0
     if M_used >= 2:
         from sklearn.cluster import KMeans
         with warnings.catch_warnings():
